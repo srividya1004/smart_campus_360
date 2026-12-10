@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Student Success Center | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="restrictedNotice" class="panel hidden">
+                <div class="table-state">
+                    <div class="table-state-icon" aria-hidden="true">!</div>
+                    <h3>Access Restricted</h3>
+                    <p>The Smart Student Success Center is accessible only to Students (personal dashboard) and Administrators.</p>
+                    <a href="/index.html" class="btn btn-sm">Return to Dashboard</a>
+                </div>
+            </div>
+
+            <div id="unlinkedNotice" class="panel hidden">
+                <div class="table-state">
+                    <div class="table-state-icon" aria-hidden="true">!</div>
+                    <h3>Student Academic Profile Not Linked</h3>
+                    <p id="unlinkedNoticeText">Your login account is not yet linked to an enrolled student academic profile. Ask an Administrator to link your account in Student Management.</p>
+                    <a href="/index.html" class="btn btn-sm">Return to Dashboard</a>
+                </div>
+            </div>
+
+            <div id="successWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="studentIdentityBadge">Academic Intelligence</span>
+                        </div>
+                        <h1 id="heroTitle">Smart Student Success Center</h1>
+                        <p id="heroSubtitle">Transparent overview of attendance, examination performance, academic risk, rule-based recovery guidance, and Campus Readiness Score.</p>
+                    </div>
+                    <div class="hero-actions" id="heroActions">
+                        <a href="/leave.html" class="btn btn-light">Check Leave Impact &rarr;</a>
+                        <a href="/examinations.html" class="btn btn-ghost-light">Exam Results</a>
+                    </div>
+                </section>
+
+                <!-- Admin student picker -->
+                <section class="panel hidden" id="adminInspectorPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Inspect Student Success Profile</h2>
+                            <p>Select any enrolled student to view their live readiness score, risk standing, and activity timeline.</p>
+                        </div>
+                        <div style="min-width: 280px;">
+                            <select id="adminStudentSelector" aria-label="Select student">
+                                <option value="">Loading students...</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="stats-grid" id="overviewStats"></div>
+
+                <!-- Risk & Recovery Planner -->
+                <div class="cards-grid" style="margin-bottom: 22px;">
+                    <section class="panel" style="margin-bottom: 0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Academic Risk Assessment</h2>
+                                <p>Rule-based transparency on HIGH (&lt;65% att or &lt;40% marks), MEDIUM (&lt;75% att or &lt;50% marks), or LOW risk.</p>
+                            </div>
+                            <span id="riskChipBadge" class="status-chip planned">-</span>
+                        </div>
+                        <ul id="riskReasonsList" style="margin-top: 16px; padding-left: 18px; display: grid; gap: 10px; color: var(--sc-navy); font-size: 0.9rem;"></ul>
+                    </section>
+
+                    <section class="panel" style="margin-bottom: 0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Campus Readiness Score</h2>
+                                <p>Normalized out of 100 across available categories only.</p>
+                            </div>
+                            <span id="readinessScorePill" class="semester-pill">-</span>
+                        </div>
+                        <div style="margin-top: 16px;">
+                            <p id="readinessExplanation" style="font-size: 0.88rem; color: var(--sc-muted); margin-bottom: 14px;"></p>
+                            <div id="readinessCategories" style="display: grid; gap: 12px;"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Academic Recovery Planner -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Academic Recovery Planner</h2>
+                            <p>Practical rule-based recommendations generated directly from your attendance and examination records.</p>
+                        </div>
+                        <span class="semester-pill" id="recCountPill">0 Recommendations</span>
+                    </div>
+                    <div id="recommendationsContainer" class="cards-grid" style="margin-top: 16px;"></div>
+                </section>
+
+                <!-- Examination Performance Breakdown -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Examination Marks Breakdown</h2>
+                            <p>Verified examination marks recorded for your profile.</p>
+                        </div>
+                        <span class="semester-pill" id="examBreakdownPill">0 Exams</span>
+                    </div>
+                    <div class="table-wrap" style="margin-top: 16px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Examination</th>
+                                <th>Subject</th>
+                                <th>Date</th>
+                                <th>Marks</th>
+                                <th>Percentage</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="examBreakdownBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Academic Activity Timeline -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Academic Activity Timeline</h2>
+                            <p>Chronological log backed exclusively by real attendance, examination, placement, and reviewed leave records.</p>
+                        </div>
+                        <span class="semester-pill" id="timelineCountPill">0 Activities</span>
+                    </div>
+                    <div id="timelineContainer" style="margin-top: 16px; display: grid; gap: 12px;"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let currentUser = null;
+
+    function riskChipClass(level) {
+        if (level === "LOW") return "status-chip active";
+        if (level === "MEDIUM") return "status-chip restricted";
+        return "status-chip";
+    }
+
+    function riskBadgeStyle(level) {
+        if (level === "HIGH") {
+            return 'style="background:#fde8eb;color:#b42336;"';
+        }
+        return "";
+    }
+
+    function priorityChip(priority) {
+        if (priority === "HIGH") {
+            return '<span class="status-chip" style="background:#fde8eb;color:#b42336;">HIGH PRIORITY</span>';
+        }
+        if (priority === "MEDIUM") {
+            return '<span class="status-chip restricted">MEDIUM PRIORITY</span>';
+        }
+        if (priority === "LOW") {
+            return '<span class="status-chip active">ON TRACK</span>';
+        }
+        return '<span class="status-chip readonly">INFO</span>';
+    }
+
+    function timelineStatusChip(status) {
+        if (["PRESENT", "PASS", "SELECTED", "APPROVED"].includes(status)) {
+            return `<span class="status-chip active">${SmartCampusApp.escapeHtml(status)}</span>`;
+        }
+        if (["LATE", "SHORTLISTED", "APPLIED"].includes(status)) {
+            return `<span class="status-chip readonly">${SmartCampusApp.escapeHtml(status)}</span>`;
+        }
+        return `<span class="status-chip" style="background:#fde8eb;color:#b42336;">${SmartCampusApp.escapeHtml(status)}</span>`;
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function renderOverview(data) {
+        document.getElementById("studentIdentityBadge").textContent =
+            `${data.studentName} (${data.rollNumber}) • ${data.department || "Department N/A"} • Sem ${data.semester ?? "-"}`;
+
+        const attValue = data.attendanceAvailable ? `${Number(data.attendancePercentage).toFixed(2)}%` : "Unavailable";
+        const attMeta = data.attendanceAvailable
+            ? `${data.attendedClasses} / ${data.totalAttendanceClasses} classes attended`
+            : "No attendance records recorded yet";
+
+        const marksValue = data.marksAvailable ? `${Number(data.averageMarksPercentage).toFixed(2)}%` : "Unavailable";
+        const marksMeta = data.marksAvailable
+            ? `${data.examCount} exam(s) • ${data.passedExamCount} PASS / ${data.failedExamCount} FAIL`
+            : "No graded exam results published";
+
+        const scoreValue = data.readinessScore && data.readinessScore.normalizedScore !== null
+            ? `${Number(data.readinessScore.normalizedScore).toFixed(1)} / 100`
+            : "Unavailable";
+        const scoreMeta = data.readinessScore && data.readinessScore.normalizedScore !== null
+            ? `${data.readinessScore.rawPointsEarned} / ${data.readinessScore.rawPointsPossible} pts normalized`
+            : "Awaiting activity data";
+
+        document.getElementById("overviewStats").innerHTML = [
+            buildStatCard("Attendance Percentage", attValue, attMeta, "attendance"),
+            buildStatCard("Average Exam Marks", marksValue, marksMeta, "exams"),
+            buildStatCard("Academic Risk Level", data.riskLevel || "LOW", "Evaluated on available records", "shield"),
+            buildStatCard("Campus Readiness", scoreValue, scoreMeta, "successCenter")
+        ].join("");
+
+        const riskBadge = document.getElementById("riskChipBadge");
+        riskBadge.className = riskChipClass(data.riskLevel);
+        riskBadge.textContent = `${data.riskLevel} RISK`;
+        if (data.riskLevel === "HIGH") {
+            riskBadge.style.background = "#fde8eb";
+            riskBadge.style.color = "#b42336";
+        } else {
+            riskBadge.removeAttribute("style");
+        }
+
+        document.getElementById("riskReasonsList").innerHTML = (data.riskReasons || [])
+            .map(r => `<li>${SmartCampusApp.escapeHtml(r)}</li>`)
+            .join("");
+
+        const readiness = data.readinessScore || {};
+        document.getElementById("readinessScorePill").textContent =
+            readiness.normalizedScore !== null && readiness.normalizedScore !== undefined
+                ? `${Number(readiness.normalizedScore).toFixed(2)} / 100`
+                : "Unavailable";
+        document.getElementById("readinessExplanation").textContent = readiness.explanation || "";
+
+        document.getElementById("readinessCategories").innerHTML = (readiness.categories || []).map(cat => {
+            const pct = cat.available && cat.earnedPoints !== null
+                ? Math.min(100, Math.round((cat.earnedPoints / cat.maxPoints) * 100))
+                : 0;
+            const scoreLabel = cat.available && cat.earnedPoints !== null
+                ? `${Number(cat.earnedPoints).toFixed(1)} / ${Number(cat.maxPoints).toFixed(0)} pts`
+                : `Unavailable (Max ${Number(cat.maxPoints).toFixed(0)})`;
+            const fillClass = pct < 50 ? "is-low" : (pct < 75 ? "is-mid" : "");
+            return `
+                <div style="border:1px solid var(--sc-border);border-radius:10px;padding:12px 14px;background:var(--sc-surface-soft);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+                        <strong style="color:var(--sc-navy);font-size:0.9rem;">${SmartCampusApp.escapeHtml(cat.name)}</strong>
+                        <span style="font-size:0.82rem;font-weight:700;color:${cat.available ? "var(--sc-indigo)" : "var(--sc-muted)"};">${SmartCampusApp.escapeHtml(scoreLabel)}</span>
+                    </div>
+                    <div class="progress-track" style="max-width:100%;display:block;margin-bottom:6px;">
+                        <div class="progress-fill ${fillClass}" style="width:${cat.available ? pct : 0}%;"></div>
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(cat.basis)}</div>
+                </div>
+            `;
+        }).join("");
+
+        const recs = data.recommendations || [];
+        document.getElementById("recCountPill").textContent = `${recs.length} Recommendation${recs.length === 1 ? "" : "s"}`;
+        document.getElementById("recommendationsContainer").innerHTML = recs.length
+            ? recs.map(rec => `
+                <article class="card" style="padding:18px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+                        <strong style="color:var(--sc-navy);">${SmartCampusApp.escapeHtml(rec.area)}</strong>
+                        ${priorityChip(rec.priority)}
+                    </div>
+                    <p style="font-size:0.86rem;color:var(--sc-muted);margin-bottom:8px;"><strong>Why:</strong> ${SmartCampusApp.escapeHtml(rec.reason)}</p>
+                    <p style="font-size:0.87rem;color:var(--sc-navy);"><strong>Action Plan:</strong> ${SmartCampusApp.escapeHtml(rec.actionPlan)}</p>
+                </article>
+            `).join("")
+            : `<div class="table-state"><p>No recommendations generated yet.</p></div>`;
+
+        const exams = data.examResults || [];
+        document.getElementById("examBreakdownPill").textContent = `${exams.length} Exam${exams.length === 1 ? "" : "s"}`;
+        const examBody = document.getElementById("examBreakdownBody");
+        if (!exams.length) {
+            examBody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No examination results yet</h3><p>Examination performance rows will appear here once graded.</p></div></td></tr>`;
+        } else {
+            examBody.innerHTML = exams.map(ex => {
+                const statusBadge = ex.resultStatus === "PASS"
+                    ? '<span class="status-chip active">PASS</span>'
+                    : '<span class="status-chip" style="background:#fde8eb;color:#b42336;">FAIL</span>';
+                return `
+                    <tr>
+                        <td><strong>${SmartCampusApp.escapeHtml(ex.examName)}</strong></td>
+                        <td>${SmartCampusApp.escapeHtml(ex.subject)}</td>
+                        <td>${SmartCampusApp.escapeHtml(ex.examDate)}</td>
+                        <td>${SmartCampusApp.escapeHtml(ex.marksObtained)} / ${SmartCampusApp.escapeHtml(ex.maximumMarks)} <span class="field-hint">(Pass: ${SmartCampusApp.escapeHtml(ex.passingMarks)})</span></td>
+                        <td>${Number(ex.percentage).toFixed(2)}%</td>
+                        <td>${statusBadge}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        const timeline = data.timeline || [];
+        document.getElementById("timelineCountPill").textContent = `${timeline.length} Activit${timeline.length === 1 ? "y" : "ies"}`;
+        const timelineEl = document.getElementById("timelineContainer");
+        if (!timeline.length) {
+            timelineEl.innerHTML = `<div class="table-state"><h3>No activity recorded yet</h3><p>Recent attendance, exam results, placement applications, and reviewed leaves will appear here.</p></div>`;
+        } else {
+            timelineEl.innerHTML = timeline.map(item => `
+                <div class="role-context-panel" style="margin-bottom:0;padding:14px 18px;">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                            <span class="roll-pill">${SmartCampusApp.escapeHtml(item.category)}</span>
+                            <span style="font-size:0.8rem;color:var(--sc-muted);font-weight:600;">${SmartCampusApp.escapeHtml(item.date)}</span>
+                        </div>
+                        <div class="role-context-title">${SmartCampusApp.escapeHtml(item.title)}</div>
+                        <div class="role-context-text">${SmartCampusApp.escapeHtml(item.detail)}</div>
+                    </div>
+                    ${timelineStatusChip(item.status)}
+                </div>
+            `).join("");
+        }
+    }
+
+    async function loadDashboardByUrl(url, isStudentSelf) {
+        SmartCampusApp.hideAlert("statusAlert");
+        document.getElementById("unlinkedNotice").classList.add("hidden");
+        const resp = await SmartCampusApp.apiFetch(url);
+        if (resp.status === 401) {
+            window.location.href = "/login.html";
+            return false;
+        }
+        if (!resp.ok) {
+            const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to load Student Success Center.");
+            SmartCampusApp.showAlert("statusAlert", "error", msg);
+            if (isStudentSelf) {
+                document.getElementById("successWorkspace").classList.add("hidden");
+                document.getElementById("unlinkedNoticeText").textContent = msg;
+                document.getElementById("unlinkedNotice").classList.remove("hidden");
+            }
+            return false;
+        }
+        const data = await resp.json();
+        document.getElementById("successWorkspace").classList.remove("hidden");
+        renderOverview(data);
+        return true;
+    }
+
+    async function init() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        SmartCampusApp.renderShell({
+            activePage: "success-center",
+            title: "Student Success Center",
+            subtitle: currentUser.role === "ADMIN"
+                ? "Inspect individual student readiness, academic risk, and recovery recommendations."
+                : "Track your attendance, exam marks, risk standing, recovery plan, and Campus Readiness Score.",
+            breadcrumb: "Student Success Center",
+            user: currentUser
+        });
+
+        if (currentUser.role !== "STUDENT" && currentUser.role !== "ADMIN") {
+            document.getElementById("restrictedNotice").classList.remove("hidden");
+            return;
+        }
+
+        if (currentUser.role === "STUDENT") {
+            await loadDashboardByUrl("/api/success-center/me", true);
+        } else {
+            document.getElementById("successWorkspace").classList.remove("hidden");
+            document.getElementById("adminInspectorPanel").classList.remove("hidden");
+            document.getElementById("heroActions").innerHTML = `<a href="/students.html" class="btn btn-light">Student Directory &rarr;</a>`;
+            const selector = document.getElementById("adminStudentSelector");
+            const studentsResp = await SmartCampusApp.apiFetch("/api/students");
+            if (!studentsResp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", "Unable to load students for inspection.");
+                return;
+            }
+            const students = await studentsResp.json();
+            if (!students.length) {
+                selector.innerHTML = `<option value="">No students available</option>`;
+                return;
+            }
+            selector.innerHTML = students.map(s =>
+                `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.name)} (${SmartCampusApp.escapeHtml(s.rollNumber)})</option>`
+            ).join("");
+            selector.addEventListener("change", () => {
+                if (selector.value) {
+                    loadDashboardByUrl(`/api/success-center/students/${selector.value}`);
+                }
+            });
+            await loadDashboardByUrl(`/api/success-center/students/${students[0].id}`);
+        }
+    }
+
+    init().catch(err => SmartCampusApp.showAlert("statusAlert", "error", err.message || "Failed to load Success Center."));
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-page">
+
+<div class="login-shell">
+    <section class="login-showcase" aria-live="polite">
+        <div>
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                    <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+            </div>
+            <div class="login-showcase-badge">
+                <span class="status-dot"></span>
+                <span id="showcaseBadgeText">Campus Identity Portal</span>
+            </div>
+            <h1 id="showcaseTitle">Smart Campus 360</h1>
+            <p id="showcaseSubtitle">Intelligent College Management and Student Success System designed for unified academic administration.</p>
+        </div>
+
+        <ul class="login-highlights" id="showcaseHighlights">
+            <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Tailored workspace experiences for Administrators, Faculty, and Students</span>
+            </li>
+            <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>HttpOnly session authentication paired with Spring Security CSRF protection</span>
+            </li>
+            <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Centralized campus records and role-enforced access control</span>
+            </li>
+        </ul>
+
+        <div class="login-role-pills" id="showcaseRolePills" aria-label="Supported Campus Roles">
+            <span class="login-role-chip" data-role-pill="ADMIN">ADMIN</span>
+            <span class="login-role-chip" data-role-pill="FACULTY">FACULTY</span>
+            <span class="login-role-chip" data-role-pill="STUDENT">STUDENT</span>
+        </div>
+    </section>
+
+    <section class="login-form-panel">
+        <h2>Sign in to your account</h2>
+        <p class="login-subtitle">Select your campus role and enter your credentials to continue.</p>
+
+        <div id="alreadySignedIn" class="alert alert-info hidden"></div>
+        <div id="loginError" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="loginForm" class="login-form" novalidate>
+            <div class="field">
+                <label id="roleSelectorLabel">Select Role</label>
+                <div class="role-selector-grid" role="radiogroup" aria-labelledby="roleSelectorLabel">
+                    <label class="role-option-label">
+                        <input type="radio" name="role" value="ADMIN" class="role-option-input" required>
+                        <span class="role-option-card">
+                            <span class="role-option-icon" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </span>
+                            <span class="role-option-text">
+                                <span class="role-option-title">Admin</span>
+                                <span class="role-option-hint">Campus Control</span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="role-option-label">
+                        <input type="radio" name="role" value="FACULTY" class="role-option-input" required>
+                        <span class="role-option-card">
+                            <span class="role-option-icon" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </span>
+                            <span class="role-option-text">
+                                <span class="role-option-title">Faculty</span>
+                                <span class="role-option-hint">Academic &amp; Marks</span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="role-option-label">
+                        <input type="radio" name="role" value="STUDENT" class="role-option-input" required>
+                        <span class="role-option-card">
+                            <span class="role-option-icon" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            </span>
+                            <span class="role-option-text">
+                                <span class="role-option-title">Student</span>
+                                <span class="role-option-hint">Academic Portal</span>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="username">Username or Email</label>
+                <div class="input-icon-wrap">
+                    <span class="input-leading-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                    <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your username or email" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-row input-icon-wrap">
+                    <span class="input-leading-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </span>
+                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    <button type="button" class="password-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" style="margin-top: 4px;">Sign In</button>
+        </form>
+
+        <div id="activeSessionActions" class="actions hidden">
+            <a href="/index.html" class="btn">Open Dashboard</a>
+            <a href="/students.html" id="goStudentsLink" class="btn btn-outline hidden">Student Management</a>
+            <button type="button" class="btn btn-secondary" id="loginPageLogoutBtn">Sign Out</button>
+        </div>
+
+        <div class="login-footer-links">
+            <a href="/index.html">&larr; Back to Dashboard</a>
+            <span>Smart Campus 360</span>
+        </div>
+    </section>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const loginForm = document.getElementById("loginForm");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+
+    const ROLE_PANEL_INFO = {
+        STUDENT: {
+            badge: "Student Portal",
+            subtitle: "Access your personalized academic dashboard, schedules, placements, and skill prep.",
+            highlights: [
+                "Academic information",
+                "Timetable and attendance",
+                "Placement opportunities",
+                "Skill development"
+            ]
+        },
+        FACULTY: {
+            badge: "Faculty Portal",
+            subtitle: "Manage class attendance, view teaching schedules, record marks, and monitor students.",
+            highlights: [
+                "Student academic monitoring",
+                "Attendance management",
+                "Timetable management",
+                "Academic activities"
+            ]
+        },
+        ADMIN: {
+            badge: "Administrator Portal",
+            subtitle: "Oversee campus administration, directories, placement drives, and user access.",
+            highlights: [
+                "Student and faculty management",
+                "Placement management",
+                "Institutional operations",
+                "User and role management"
+            ]
+        }
+    };
+
+    const CHECK_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    function updateShowcasePanel(role) {
+        const info = ROLE_PANEL_INFO[role];
+        const badgeEl = document.getElementById("showcaseBadgeText");
+        const subtitleEl = document.getElementById("showcaseSubtitle");
+        const highlightsEl = document.getElementById("showcaseHighlights");
+        const pills = document.querySelectorAll("[data-role-pill]");
+
+        pills.forEach(pill => {
+            pill.classList.toggle("is-active", pill.getAttribute("data-role-pill") === role);
+        });
+
+        if (!info) {
+            return;
+        }
+
+        badgeEl.textContent = info.badge;
+        subtitleEl.textContent = info.subtitle;
+        highlightsEl.innerHTML = info.highlights
+            .map(item => `<li>${CHECK_ICON}<span>${SmartCampusApp.escapeHtml(item)}</span></li>`)
+            .join("");
+    }
+
+    document.querySelectorAll('input[name="role"]').forEach(radio => {
+        radio.addEventListener("change", () => {
+            if (radio.checked) {
+                SmartCampusApp.hideAlert("loginError");
+                updateShowcasePanel(radio.value);
+            }
+        });
+    });
+
+    togglePasswordBtn.addEventListener("click", () => {
+        const isPassword = passwordInput.type === "password";
+        passwordInput.type = isPassword ? "text" : "password";
+        togglePasswordBtn.textContent = isPassword ? "Hide" : "Show";
+    });
+
+    async function initLoginPage() {
+        try {
+            await SmartCampusApp.ensureCsrfToken();
+        } catch (err) {
+            SmartCampusApp.showAlert("loginError", "error", err.message || "Unable to initialize security session.", false);
+        }
+
+        const checkedRole = document.querySelector('input[name="role"]:checked');
+        if (checkedRole) {
+            updateShowcasePanel(checkedRole.value);
+        }
+
+        const user = await SmartCampusApp.fetchCurrentUser(true);
+        if (user) {
+            updateShowcasePanel(user.role);
+            SmartCampusApp.showAlert(
+                "alreadySignedIn",
+                "info",
+                `Active session for ${user.fullName || user.username} (${user.role}).`,
+                false
+            );
+            document.getElementById("activeSessionActions").classList.remove("hidden");
+            if (user.role === "ADMIN" || user.role === "FACULTY") {
+                document.getElementById("goStudentsLink").classList.remove("hidden");
+            }
+            loginForm.classList.add("hidden");
+        }
+    }
+
+    document.getElementById("loginPageLogoutBtn").addEventListener("click", () => {
+        SmartCampusApp.logout("/login.html");
+    });
+
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("loginError");
+
+        const selectedRoleInput = document.querySelector('input[name="role"]:checked');
+        const selectedRole = selectedRoleInput ? selectedRoleInput.value : "";
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!selectedRole) {
+            SmartCampusApp.showAlert("loginError", "error", "Please select a role (Admin, Faculty, or Student) before signing in.", false);
+            return;
+        }
+
+        if (!username || !password) {
+            SmartCampusApp.showAlert("loginError", "error", "Please enter both username and password.", false);
+            if (!username) {
+                usernameInput.focus();
+            } else {
+                passwordInput.focus();
+            }
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Signing in...";
+
+        try {
+            await SmartCampusApp.login(username, password, selectedRole);
+            window.location.href = "/index.html";
+        } catch (error) {
+            SmartCampusApp.showAlert("loginError", "error", error.message || "Sign in failed. Please check your credentials.", false);
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Sign In";
+        }
+    });
+
+    initLoginPage();
+</script>
+</body>
+</html>

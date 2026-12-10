@@ -1,0 +1,10 @@
+package com.smartcampus.entity;
+
+public enum SkillCategory {
+    TECHNICAL_SKILLS,
+    PROGRAMMING_LANGUAGES,
+    DATABASE_SKILLS,
+    APTITUDE_PROBLEM_SOLVING,
+    COMMUNICATION,
+    INTERVIEW_PREPARATION
+}

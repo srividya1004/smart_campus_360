@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="pageAlert" class="alert hidden" role="status" aria-live="polite"></div>
+
+            <section class="hero-banner">
+                <div>
+                    <div class="hero-eyebrow">
+                        <span class="status-dot"></span>
+                        <span>Campus Broadcast &amp; Alerts</span>
+                    </div>
+                    <h1 id="notificationsHeroTitle">Notifications &amp; Announcements</h1>
+                    <p id="notificationsHeroDesc">Publish role-targeted and department-specific campus updates with automatic expiry control.</p>
+                </div>
+                <div class="hero-actions">
+                    <a href="/index.html" class="btn btn-light">Dashboard &rarr;</a>
+                </div>
+            </section>
+
+            <section class="stats-grid" id="notificationStatsGrid"></section>
+
+            <!-- ADMIN WORKSPACE -->
+            <div id="adminNotificationLayout" class="cards-grid hidden">
+                <section class="panel" style="margin-bottom: 0;">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="notificationFormTitle">Create Notification</h2>
+                            <p>Target all users or specific roles and departments.</p>
+                        </div>
+                        <span class="semester-pill">Admin</span>
+                    </div>
+                    <form id="notificationForm" novalidate>
+                        <input type="hidden" id="notificationId">
+                        <div class="form-grid" style="grid-template-columns: 1fr;">
+                            <div class="field">
+                                <label for="notifTitle">Title</label>
+                                <input type="text" id="notifTitle" required maxlength="180" placeholder="e.g. Mid-Semester Exam Schedule Released">
+                            </div>
+                            <div class="field">
+                                <label for="notifTargetRole">Target Role</label>
+                                <select id="notifTargetRole" required>
+                                    <option value="ALL">ALL (Everyone)</option>
+                                    <option value="FACULTY">FACULTY</option>
+                                    <option value="STUDENT">STUDENT</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="notifDepartment">Department <span class="field-hint">(Optional)</span></label>
+                                <input type="text" id="notifDepartment" maxlength="100" placeholder="Leave blank for all departments">
+                            </div>
+                            <div class="field">
+                                <label for="notifExpiryDate">Expiry Date</label>
+                                <input type="date" id="notifExpiryDate" required>
+                            </div>
+                            <div class="field">
+                                <label for="notifMessage">Message</label>
+                                <textarea id="notifMessage" rows="4" required maxlength="2000" placeholder="Write the announcement details"></textarea>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" id="saveNotificationBtn">Publish Notification</button>
+                            <button type="button" class="btn btn-secondary" id="resetNotificationBtn">Reset</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="panel" style="margin-bottom: 0;">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2>Published Notifications</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Review active and expired announcements.</p>
+                        </div>
+                        <div class="table-actions">
+                            <select id="adminExpiryFilter" aria-label="Filter active or expired">
+                                <option value="true">Show Active &amp; Expired</option>
+                                <option value="false">Active Only</option>
+                            </select>
+                            <span class="semester-pill" id="adminNotifCountBadge">0 Notices</span>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Announcement</th>
+                                <th>Audience</th>
+                                <th>Dates</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="adminNotificationsTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- FACULTY & STUDENT WORKSPACE -->
+            <section id="viewerNotificationPanel" class="panel hidden">
+                <div class="panel-toolbar">
+                    <div>
+                        <h2>Campus Announcements Feed</h2>
+                        <p style="font-size: 0.85rem; color: var(--sc-muted);">Active notifications targeted to your role and department.</p>
+                    </div>
+                    <div class="table-actions">
+                        <div class="search-box">
+                            <span class="search-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </span>
+                            <input type="search" id="viewerSearchInput" placeholder="Search announcements...">
+                        </div>
+                        <span class="semester-pill" id="viewerNotifCountBadge">0 Active</span>
+                    </div>
+                </div>
+                <div id="viewerNotificationsFeed" class="module-grid"></div>
+            </section>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Notification Management Module</span>
+            <span>Role &amp; Department Targeted</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    (function () {
+        let currentUser = null;
+        let notifications = [];
+
+        function getTargetRoleBadge(role) {
+            if (role === "ALL") {
+                return '<span class="status-chip active">ALL</span>';
+            }
+            if (role === "FACULTY") {
+                return '<span class="status-chip readonly">FACULTY</span>';
+            }
+            if (role === "STUDENT") {
+                return '<span class="status-chip restricted">STUDENT</span>';
+            }
+            return '<span class="status-chip planned">ADMIN</span>';
+        }
+
+        function buildStatCard(label, value, meta, iconName) {
+            return `
+                <article class="stats-card">
+                    <div>
+                        <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                        <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                        <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                    </div>
+                    <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[iconName] || SmartCampusApp.ICONS.notifications}</div>
+                </article>
+            `;
+        }
+
+        function renderStats() {
+            const grid = document.getElementById("notificationStatsGrid");
+            if (!grid) {
+                return;
+            }
+            if (currentUser.role === "ADMIN") {
+                const activeCount = notifications.filter(n => !n.expired).length;
+                const expiredCount = notifications.filter(n => n.expired).length;
+                const deptSpecific = notifications.filter(n => n.department && n.department.trim() !== "").length;
+                grid.innerHTML = [
+                    buildStatCard("Total Notices", String(notifications.length), "Loaded notifications", "notifications"),
+                    buildStatCard("Active Notices", String(activeCount), "Currently visible to recipients", "check"),
+                    buildStatCard("Expired Notices", String(expiredCount), "Hidden from faculty & students", "layers"),
+                    buildStatCard("Department Scoped", String(deptSpecific), "Filtered to specific departments", "building")
+                ].join("");
+            } else {
+                const campusWide = notifications.filter(n => n.targetRole === "ALL").length;
+                const roleScoped = notifications.filter(n => n.targetRole === currentUser.role).length;
+                const deptScoped = notifications.filter(n => n.department && n.department.trim() !== "").length;
+                grid.innerHTML = [
+                    buildStatCard("Active Notifications", String(notifications.length), "Non-expired announcements", "notifications"),
+                    buildStatCard("Campus-Wide (ALL)", String(campusWide), "General announcements", "layers"),
+                    buildStatCard(currentUser.role + " Targeted", String(roleScoped), "Focused for your role", "check"),
+                    buildStatCard("Department Updates", String(deptScoped), "Matched to your department", "building")
+                ].join("");
+            }
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById("adminNotificationsTableBody");
+            const badge = document.getElementById("adminNotifCountBadge");
+            badge.textContent = notifications.length + (notifications.length === 1 ? " Notice" : " Notices");
+            if (!notifications.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.notifications}</div>
+                                <h3>No notifications published</h3>
+                                <p>Create an announcement on the left to notify campus users.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            tbody.innerHTML = notifications.map(n => {
+                const deptLabel = n.department ? SmartCampusApp.escapeHtml(n.department) : "All Departments";
+                const statusBadge = n.expired
+                    ? '<span class="status-chip" style="background:#fde8eb;color:#b42336;">Expired</span>'
+                    : '<span class="status-chip active">Active</span>';
+                return `
+                    <tr>
+                        <td>
+                            <strong>${SmartCampusApp.escapeHtml(n.title)}</strong>
+                            <div style="font-size:0.83rem;color:var(--sc-muted);margin-top:4px;">${SmartCampusApp.escapeHtml(n.message)}</div>
+                            <div style="font-size:0.78rem;color:var(--sc-muted);margin-top:4px;">By: ${SmartCampusApp.escapeHtml(n.createdBy || "Admin")}</div>
+                        </td>
+                        <td>
+                            <div>${getTargetRoleBadge(n.targetRole)}</div>
+                            <div style="font-size:0.8rem;color:var(--sc-muted);margin-top:4px;">${deptLabel}</div>
+                        </td>
+                        <td>
+                            <div>Created: ${SmartCampusApp.escapeHtml(n.createdDate)}</div>
+                            <div style="font-size:0.82rem;color:var(--sc-muted);">Expires: ${SmartCampusApp.escapeHtml(n.expiryDate)}</div>
+                        </td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button type="button" class="btn btn-outline btn-sm" data-action="edit-notif" data-id="${n.id}">Edit</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${n.id}">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join("");
+        }
+
+        function renderViewerFeed() {
+            const feed = document.getElementById("viewerNotificationsFeed");
+            const badge = document.getElementById("viewerNotifCountBadge");
+            const query = (document.getElementById("viewerSearchInput").value || "").trim().toLowerCase();
+            const filtered = notifications.filter(n => {
+                if (!query) {
+                    return true;
+                }
+                return (n.title && n.title.toLowerCase().includes(query)) ||
+                    (n.message && n.message.toLowerCase().includes(query)) ||
+                    (n.department && n.department.toLowerCase().includes(query));
+            });
+            badge.textContent = filtered.length + " Active";
+            if (!filtered.length) {
+                const heading = notifications.length === 0
+                    ? "You're all caught up! No new notifications."
+                    : "No matching notifications found";
+                const desc = notifications.length === 0
+                    ? "Active announcements targeted to your role and department will appear here when published."
+                    : `No announcements matched "${SmartCampusApp.escapeHtml(query)}".`;
+                feed.innerHTML = `
+                    <div class="table-state" style="grid-column: 1 / -1;">
+                        <div class="table-state-icon">${SmartCampusApp.ICONS.notifications}</div>
+                        <h3>${heading}</h3>
+                        <p>${desc}</p>
+                    </div>`;
+                return;
+            }
+            feed.innerHTML = filtered.map(n => {
+                const deptLabel = n.department ? SmartCampusApp.escapeHtml(n.department) : "All Departments";
+                return `
+                    <article class="module-card">
+                        <div class="module-card-header">
+                            ${getTargetRoleBadge(n.targetRole)}
+                            <span class="semester-pill">${deptLabel}</span>
+                        </div>
+                        <h3>${SmartCampusApp.escapeHtml(n.title)}</h3>
+                        <p>${SmartCampusApp.escapeHtml(n.message)}</p>
+                        <div class="module-card-footer">
+                            <span class="module-meta">Posted ${SmartCampusApp.escapeHtml(n.createdDate)} &bull; Valid until ${SmartCampusApp.escapeHtml(n.expiryDate)}</span>
+                        </div>
+                    </article>`;
+            }).join("");
+        }
+
+        function resetForm() {
+            document.getElementById("notificationForm").reset();
+            document.getElementById("notificationId").value = "";
+            document.getElementById("notifTargetRole").value = "ALL";
+            document.getElementById("notificationFormTitle").textContent = "Create Notification";
+            document.getElementById("saveNotificationBtn").textContent = "Publish Notification";
+        }
+
+        async function loadNotifications() {
+            const includeExpired = currentUser.role === "ADMIN"
+                ? document.getElementById("adminExpiryFilter").value
+                : "false";
+            const resp = await SmartCampusApp.apiFetch("/api/notifications?includeExpired=" + encodeURIComponent(includeExpired));
+            if (resp.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!resp.ok) {
+                const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to fetch notifications.");
+                SmartCampusApp.showAlert("pageAlert", "error", msg);
+                return;
+            }
+            const data = await resp.json();
+            notifications = Array.isArray(data) ? data : [];
+            renderStats();
+            if (currentUser.role === "ADMIN") {
+                renderAdminTable();
+            } else {
+                renderViewerFeed();
+            }
+        }
+
+        function bindAdminEvents() {
+            document.getElementById("resetNotificationBtn").addEventListener("click", resetForm);
+            document.getElementById("adminExpiryFilter").addEventListener("change", function () {
+                loadNotifications().catch(err => {
+                    SmartCampusApp.showAlert("pageAlert", "error", err.message || "Failed to load notifications.");
+                });
+            });
+
+            document.getElementById("notificationForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                SmartCampusApp.hideAlert("pageAlert");
+                const id = document.getElementById("notificationId").value;
+                const payload = {
+                    title: document.getElementById("notifTitle").value.trim(),
+                    targetRole: document.getElementById("notifTargetRole").value,
+                    department: document.getElementById("notifDepartment").value.trim() || null,
+                    expiryDate: document.getElementById("notifExpiryDate").value,
+                    message: document.getElementById("notifMessage").value.trim()
+                };
+                const url = id ? ("/api/notifications/" + id) : "/api/notifications";
+                const method = id ? "PUT" : "POST";
+                const resp = await SmartCampusApp.apiFetch(url, {
+                    method: method,
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) {
+                    const msg = await SmartCampusApp.extractErrorMessage(resp, "Failed to save notification.");
+                    SmartCampusApp.showAlert("pageAlert", "error", msg);
+                    return;
+                }
+                resetForm();
+                await loadNotifications();
+                SmartCampusApp.showAlert("pageAlert", "success", id ? "Notification updated successfully." : "Notification published successfully.");
+            });
+
+            document.getElementById("adminNotificationsTableBody").addEventListener("click", async function (event) {
+                const btn = event.target.closest("button[data-action]");
+                if (!btn) {
+                    return;
+                }
+                const id = Number(btn.getAttribute("data-id"));
+                const action = btn.getAttribute("data-action");
+                if (action === "edit-notif") {
+                    const n = notifications.find(item => item.id === id);
+                    if (!n) {
+                        return;
+                    }
+                    document.getElementById("notificationId").value = n.id;
+                    document.getElementById("notifTitle").value = n.title || "";
+                    document.getElementById("notifTargetRole").value = n.targetRole || "ALL";
+                    document.getElementById("notifDepartment").value = n.department || "";
+                    document.getElementById("notifExpiryDate").value = n.expiryDate || "";
+                    document.getElementById("notifMessage").value = n.message || "";
+                    document.getElementById("notificationFormTitle").textContent = "Edit Notification";
+                    document.getElementById("saveNotificationBtn").textContent = "Update Notification";
+                } else if (action === "delete-notif") {
+                    if (!window.confirm("Delete this notification?")) {
+                        return;
+                    }
+                    const resp = await SmartCampusApp.apiFetch("/api/notifications/" + id, { method: "DELETE" });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Failed to delete notification.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadNotifications();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Notification deleted.");
+                }
+            });
+        }
+
+        async function init() {
+            currentUser = await SmartCampusApp.fetchCurrentUser(true);
+            if (!currentUser) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            const subtitle = currentUser.role === "ADMIN"
+                ? "Create, edit, and retire role-targeted and department-scoped campus announcements."
+                : "View active campus announcements relevant to your role and department.";
+
+            SmartCampusApp.renderShell({
+                activePage: "notifications",
+                title: "Notification Management",
+                subtitle: subtitle,
+                breadcrumb: "Modules / Notification Management",
+                user: currentUser
+            });
+
+            await SmartCampusApp.ensureCsrfToken();
+
+            if (currentUser.role === "ADMIN") {
+                document.getElementById("adminNotificationLayout").classList.remove("hidden");
+                bindAdminEvents();
+            } else {
+                document.getElementById("notificationsHeroTitle").textContent = "Campus Announcements";
+                document.getElementById("notificationsHeroDesc").textContent = "Stay informed with verified announcements targeted to your role and department. Expired notices are automatically hidden.";
+                document.getElementById("viewerNotificationPanel").classList.remove("hidden");
+                document.getElementById("viewerSearchInput").addEventListener("input", renderViewerFeed);
+            }
+
+            await loadNotifications();
+        }
+
+        init().catch(err => {
+            SmartCampusApp.showAlert("pageAlert", "error", err.message || "Failed to load notifications.");
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <section class="hero-banner" id="heroBanner">
+                <div>
+                    <div class="hero-eyebrow">
+                        <span class="status-dot"></span>
+                        <span id="heroEyebrow">University Platform</span>
+                    </div>
+                    <h1 id="heroTitle">Welcome to Smart Campus 360</h1>
+                    <p id="heroSubtitle">Intelligent College Management and Student Success System.</p>
+                </div>
+                <div id="heroActions" class="hero-actions"></div>
+            </section>
+
+            <section class="stats-grid" id="dashboardStats" aria-label="Dashboard Summary"></section>
+
+            <section id="roleContextPanel" class="role-context-panel"></section>
+
+            <div class="section-header">
+                <div>
+                    <h2>Campus Modules</h2>
+                    <p id="modulesIntro">Seven core modules are active; Student Success Center and Leave Management are scheduled next.</p>
+                </div>
+            </div>
+
+            <div class="cards-grid" id="modulesGrid"></div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Intelligent College Management System</span>
+            <span>Phase 2 Campus Suite</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const MODULE_CATALOG = [
+        {
+            key: "students",
+            category: "Core Registry",
+            title: "Student Management",
+            description: "Manage student enrollment records, roll numbers, academic departments, semesters, and joining dates.",
+            icon: "students",
+            active: true
+        },
+        {
+            key: "faculty",
+            category: "Academic Staff",
+            title: "Faculty Management",
+            description: "Organize faculty profiles, department allocations, designations, joining dates, and active status.",
+            icon: "faculty",
+            active: true
+        },
+        {
+            key: "attendance",
+            category: "Daily Operations",
+            title: "Attendance Management",
+            description: "Mark subject-wise attendance, prevent duplicate entries, and calculate student attendance percentages.",
+            icon: "attendance",
+            active: true
+        },
+        {
+            key: "timetable",
+            category: "Scheduling",
+            title: "Timetable Management",
+            description: "Coordinate class schedules by department, semester, section, faculty, and classroom with automatic conflict prevention.",
+            icon: "timetable",
+            active: true
+        },
+        {
+            key: "exams",
+            category: "Assessments",
+            title: "Examination Management",
+            description: "Schedule examinations, enter student marks, calculate percentages, and publish PASS/FAIL results.",
+            icon: "exams",
+            active: true
+        },
+        {
+            key: "placement",
+            category: "Career Services",
+            title: "Placement Management",
+            description: "Manage recruiting companies, campus drives, eligibility/deadline rules, and student placement applications.",
+            icon: "placement",
+            active: true
+        },
+        {
+            key: "notifications",
+            category: "Communications",
+            title: "Notification Management",
+            description: "Publish role-targeted and department-specific campus announcements with automatic expiry filtering.",
+            icon: "notifications",
+            active: true
+        },
+        {
+            key: "success",
+            category: "Academic Advising",
+            title: "Student Success Center",
+            description: "Track attendance, marks, academic risk level, rule-based recovery plans, Campus Readiness Score, and activity timeline.",
+            icon: "successCenter",
+            active: true
+        },
+        {
+            key: "leave",
+            category: "Approvals",
+            title: "Leave Management",
+            description: "Submit leave requests with Smart Timetable & Attendance Impact Checks and admin approval workflows.",
+            icon: "leave",
+            active: true
+        }
+    ];
+
+    function buildStatCard({ label, value, meta, icon }) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function moduleCardHtml(mod, chipClass, chipLabel, footerNote, actionHtml) {
+        return `
+            <article class="card module-card ${mod.active ? "is-featured" : ""}">
+                <div>
+                    <div class="module-card-top">
+                        <div class="module-icon" aria-hidden="true">${SmartCampusApp.ICONS[mod.icon]}</div>
+                        <span class="status-chip ${chipClass}">${chipLabel}</span>
+                    </div>
+                    <div class="module-category">${SmartCampusApp.escapeHtml(mod.category)}</div>
+                    <h3>${SmartCampusApp.escapeHtml(mod.title)}</h3>
+                    <p>${SmartCampusApp.escapeHtml(mod.description)}</p>
+                </div>
+                <div class="module-card-footer">
+                    <span class="module-footer-note">${footerNote}</span>
+                    ${actionHtml}
+                </div>
+            </article>
+        `;
+    }
+
+    function renderModules(user) {
+        const grid = document.getElementById("modulesGrid");
+        const guestAction = `<a href="/login.html" class="btn btn-sm">Sign In &rarr;</a>`;
+
+        grid.innerHTML = MODULE_CATALOG.map(mod => {
+            if (!mod.active) {
+                return moduleCardHtml(mod, "planned", "Phase 2", "Scheduled for upcoming release", `<span class="status-chip planned">Planned</span>`);
+            }
+
+            if (!user) {
+                return moduleCardHtml(mod, "planned", "Sign In Required", "Authentication required", guestAction);
+            }
+
+            switch (mod.key) {
+                case "students":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Add, edit, delete &amp; view", `<a href="/students.html" class="btn btn-sm">Manage Students &rarr;</a>`);
+                    }
+                    if (user.role === "FACULTY") {
+                        return moduleCardHtml(mod, "readonly", "Read-Only", "Directory view access", `<a href="/students.html" class="btn btn-sm">View Directory &rarr;</a>`);
+                    }
+                    return "";
+
+                case "faculty":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Add, edit, delete &amp; view", `<a href="/faculty.html" class="btn btn-sm">Manage Faculty &rarr;</a>`);
+                    }
+                    if (user.role === "FACULTY") {
+                        return moduleCardHtml(mod, "readonly", "Read-Only", "Faculty directory view", `<a href="/faculty.html" class="btn btn-sm">View Directory &rarr;</a>`);
+                    }
+                    return "";
+
+                case "attendance":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Mark, edit, delete &amp; summary", `<a href="/attendance.html" class="btn btn-sm">Manage Attendance &rarr;</a>`);
+                    }
+                    if (user.role === "FACULTY") {
+                        return moduleCardHtml(mod, "active", "Mark &amp; View", "Mark &amp; update attendance", `<a href="/attendance.html" class="btn btn-sm">Open Attendance &rarr;</a>`);
+                    }
+                    return moduleCardHtml(mod, "readonly", "My Attendance", "Personal records &amp; %", `<a href="/attendance.html" class="btn btn-sm">View My Attendance &rarr;</a>`);
+
+                case "timetable":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Conflict-checked CRUD", `<a href="/timetable.html" class="btn btn-sm">Manage Timetable &rarr;</a>`);
+                    }
+                    if (user.role === "FACULTY") {
+                        return moduleCardHtml(mod, "readonly", "My Schedule", "Assigned classes", `<a href="/timetable.html" class="btn btn-sm">View Schedule &rarr;</a>`);
+                    }
+                    return moduleCardHtml(mod, "readonly", "Class Schedule", "Department &amp; semester", `<a href="/timetable.html" class="btn btn-sm">View Timetable &rarr;</a>`);
+
+                case "exams":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Exams, marks &amp; results", `<a href="/examinations.html" class="btn btn-sm">Manage Exams &rarr;</a>`);
+                    }
+                    if (user.role === "FACULTY") {
+                        return moduleCardHtml(mod, "active", "Enter Marks", "Permitted exams &amp; marks", `<a href="/examinations.html" class="btn btn-sm">Open Exams &rarr;</a>`);
+                    }
+                    return moduleCardHtml(mod, "readonly", "My Results", "Exams &amp; PASS/FAIL results", `<a href="/examinations.html" class="btn btn-sm">View Results &rarr;</a>`);
+
+                case "placement":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Companies, drives &amp; gap skills", `<div class="table-actions"><a href="/placements.html" class="btn btn-sm">Placements</a><a href="/placement-gap.html" class="btn btn-outline btn-sm">Gap Skills &rarr;</a></div>`);
+                    }
+                    if (user.role === "STUDENT") {
+                        return moduleCardHtml(mod, "active", "Drives &amp; Gap Prep", "Apply &amp; analyze skill gaps", `<div class="table-actions"><a href="/placements.html" class="btn btn-sm">Drives</a><a href="/placement-gap.html" class="btn btn-outline btn-sm">Gap Analyzer &rarr;</a></div>`);
+                    }
+                    return moduleCardHtml(mod, "active", "Skill Curator", "Drive requirements &amp; resources", `<a href="/placement-gap.html" class="btn btn-sm">Configure Skills &rarr;</a>`);
+
+                case "notifications":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Full Access", "Publish &amp; target notices", `<a href="/notifications.html" class="btn btn-sm">Manage Notices &rarr;</a>`);
+                    }
+                    return moduleCardHtml(mod, "readonly", "Active Feed", "Role &amp; department notices", `<a href="/notifications.html" class="btn btn-sm">View Notices &rarr;</a>`);
+
+                case "success":
+                    if (user.role === "STUDENT") {
+                        return moduleCardHtml(mod, "active", "Personal Insights", "Risk, recovery &amp; readiness score", `<a href="/success-center.html" class="btn btn-sm">Open Success Center &rarr;</a>`);
+                    }
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Student Analytics", "Inspect student readiness &amp; risk", `<a href="/success-center.html" class="btn btn-sm">Inspect Students &rarr;</a>`);
+                    }
+                    return "";
+
+                case "leave":
+                    if (user.role === "ADMIN") {
+                        return moduleCardHtml(mod, "active", "Review Queue", "Approve or reject leave requests", `<a href="/leave.html" class="btn btn-sm">Review Leaves &rarr;</a>`);
+                    }
+                    return moduleCardHtml(mod, "active", "Apply &amp; Impact Check", "Check timetable impact &amp; apply", `<a href="/leave.html" class="btn btn-sm">Manage Leave &rarr;</a>`);
+
+                default:
+                    return "";
+            }
+        }).join("");
+    }
+
+    async function fetchDirectoryStats() {
+        try {
+            const response = await SmartCampusApp.apiFetch("/api/students");
+            if (!response.ok) return null;
+            const list = await response.json();
+            const departments = new Set(list.map(s => (s.department || "").trim()).filter(Boolean));
+            return { total: list.length, departments: departments.size };
+        } catch {
+            return null;
+        }
+    }
+
+    async function initDashboard() {
+        const user = await SmartCampusApp.fetchCurrentUser(true);
+
+        const roleLabel = user ? user.role : "Guest";
+        SmartCampusApp.renderShell({
+            activePage: "home",
+            title: `${roleLabel === "Guest" ? "Campus" : roleLabel} Dashboard`,
+            subtitle: user ? `Signed in as ${user.fullName || user.username}` : "Overview of Smart Campus 360",
+            breadcrumb: "Overview",
+            user
+        });
+
+        const heroEyebrow = document.getElementById("heroEyebrow");
+        const heroTitle = document.getElementById("heroTitle");
+        const heroSubtitle = document.getElementById("heroSubtitle");
+        const heroActions = document.getElementById("heroActions");
+        const statsEl = document.getElementById("dashboardStats");
+        const contextEl = document.getElementById("roleContextPanel");
+
+        renderModules(user);
+
+        if (!user) {
+            heroEyebrow.textContent = "University Platform";
+            heroTitle.textContent = "Smart Campus 360";
+            heroSubtitle.textContent = "Intelligent College Management and Student Success System. Sign in to unlock your role-based campus workspace.";
+            heroActions.innerHTML = `<a href="/login.html" class="btn btn-light">Sign In to Portal &rarr;</a>`;
+
+            statsEl.innerHTML = [
+                buildStatCard({ label: "Campus Modules", value: "9", meta: "Unified academic roadmap", icon: "layers" }),
+                buildStatCard({ label: "Active Modules", value: "9 / 9", meta: "Complete campus suite online", icon: "students" }),
+                buildStatCard({ label: "Security Model", value: "Session", meta: "BCrypt + CSRF protected", icon: "shield" }),
+                buildStatCard({ label: "Current Session", value: "Guest", meta: "Sign in to continue", icon: "faculty" })
+            ].join("");
+
+            contextEl.innerHTML = `
+                <div>
+                    <div class="role-context-title">Sign in to access your workspace</div>
+                    <div class="role-context-text">Administrators manage campus operations, Faculty mark attendance and enter marks, and Students view timetables, results, placements, and announcements.</div>
+                </div>
+                <a href="/login.html" class="btn btn-sm">Sign In &rarr;</a>
+            `;
+            return;
+        }
+
+        const displayName = user.fullName || user.username;
+
+        if (user.role === "ADMIN") {
+            heroEyebrow.textContent = "Administrator Workspace";
+            heroTitle.textContent = `Welcome back, ${displayName}`;
+            heroSubtitle.textContent = "Full administrative control across all 9 campus modules including Academics, Placements, Success Center, and Leave Reviews.";
+            heroActions.innerHTML = `
+                <a href="/students.html" class="btn btn-light">Students &rarr;</a>
+                <a href="/placement-gap.html" class="btn btn-ghost-light">Gap Analyzer</a>
+                <a href="/challenges.html" class="btn btn-ghost-light">Skill Challenges</a>
+                <a href="/leave.html" class="btn btn-ghost-light">Review Leaves</a>
+            `;
+
+            statsEl.innerHTML = [
+                buildStatCard({ label: "Enrolled Students", value: "...", meta: "Loading directory count", icon: "students" }),
+                buildStatCard({ label: "Departments", value: "...", meta: "Across active records", icon: "building" }),
+                buildStatCard({ label: "Active Modules", value: "9 / 9", meta: "All campus modules live", icon: "layers" }),
+                buildStatCard({ label: "Your Permission Scope", value: "Full CRUD", meta: "Role: ADMIN", icon: "shield" })
+            ].join("");
+
+            contextEl.innerHTML = `
+                <div>
+                    <div class="role-context-title">Administrator Controls Ready</div>
+                    <div class="role-context-text">Review pending student and faculty leave applications, inspect Student Success Center analytics, and manage all campus modules.</div>
+                </div>
+                <a href="/leave.html" class="btn btn-sm">Review Leaves &rarr;</a>
+            `;
+
+            const counts = await fetchDirectoryStats();
+            if (counts) {
+                statsEl.innerHTML = [
+                    buildStatCard({ label: "Enrolled Students", value: String(counts.total), meta: "Live MySQL records", icon: "students" }),
+                    buildStatCard({ label: "Departments", value: String(counts.departments), meta: "Distinct departments", icon: "building" }),
+                    buildStatCard({ label: "Active Modules", value: "9 / 9", meta: "All campus modules live", icon: "layers" }),
+                    buildStatCard({ label: "Your Permission Scope", value: "Full CRUD", meta: "Role: ADMIN", icon: "shield" })
+                ].join("");
+            }
+            return;
+        }
+
+        if (user.role === "FACULTY") {
+            heroEyebrow.textContent = "Faculty Workspace";
+            heroTitle.textContent = `Welcome, ${displayName}`;
+            heroSubtitle.textContent = "Mark attendance, view your timetable, enter examination marks, read notices, and manage leave requests.";
+            heroActions.innerHTML = `
+                <a href="/attendance.html" class="btn btn-light">Mark Attendance &rarr;</a>
+                <a href="/placement-gap.html" class="btn btn-ghost-light">Drive Skills &amp; Prep</a>
+                <a href="/challenges.html" class="btn btn-ghost-light">Challenge Bank</a>
+                <a href="/leave.html" class="btn btn-ghost-light">Leave Requests</a>
+            `;
+
+            statsEl.innerHTML = [
+                buildStatCard({ label: "Student Directory", value: "...", meta: "Loading student records", icon: "students" }),
+                buildStatCard({ label: "Departments", value: "...", meta: "Represented on campus", icon: "building" }),
+                buildStatCard({ label: "Teaching Tools", value: "Active", meta: "Attendance, Timetable, Marks, Notices & Leave", icon: "attendance" }),
+                buildStatCard({ label: "Active Modules", value: "9 / 9", meta: "Complete campus suite online", icon: "layers" })
+            ].join("");
+
+            contextEl.innerHTML = `
+                <div>
+                    <div class="role-context-title">Faculty Workspace Ready</div>
+                    <div class="role-context-text">Check affected timetable sessions before applying for leave, mark class attendance, and record exam marks.</div>
+                </div>
+                <a href="/leave.html" class="btn btn-sm">Open Leave Portal &rarr;</a>
+            `;
+
+            const counts = await fetchDirectoryStats();
+            if (counts) {
+                statsEl.innerHTML = [
+                    buildStatCard({ label: "Student Directory", value: String(counts.total), meta: "Accessible records", icon: "students" }),
+                    buildStatCard({ label: "Departments", value: String(counts.departments), meta: "Represented on campus", icon: "building" }),
+                    buildStatCard({ label: "Teaching Tools", value: "Active", meta: "Attendance, Timetable, Marks, Notices & Leave", icon: "attendance" }),
+                    buildStatCard({ label: "Active Modules", value: "9 / 9", meta: "Complete campus suite online", icon: "layers" })
+                ].join("");
+            }
+            return;
+        }
+
+        heroEyebrow.textContent = "Student Portal";
+        heroTitle.textContent = `Welcome, ${displayName}`;
+        heroSubtitle.textContent = "Check your Smart Success Center, attendance, timetable, exam results, placements, notices, and leave applications.";
+        heroActions.innerHTML = `
+            <a href="/placement-gap.html" class="btn btn-light">Placement Gap Prep &rarr;</a>
+            <a href="/challenges.html" class="btn btn-ghost-light">Skill Challenges</a>
+            <a href="/success-center.html" class="btn btn-ghost-light">Success Center</a>
+            <a href="/placements.html" class="btn btn-ghost-light">Drives</a>
+        `;
+
+        statsEl.innerHTML = [
+            buildStatCard({ label: "Attendance", value: "...", meta: "Loading from database", icon: "attendance" }),
+            buildStatCard({ label: "Exam Average", value: "...", meta: "Loading from database", icon: "exams" }),
+            buildStatCard({ label: "Campus Readiness", value: "...", meta: "Loading assessment", icon: "successCenter" }),
+            buildStatCard({ label: "Active Notices", value: "...", meta: "Loading notifications", icon: "notifications" })
+        ].join("");
+
+        contextEl.innerHTML = `
+            <div>
+                <div class="role-context-title">Student Academic &amp; Success Portal</div>
+                <div class="role-context-text">Monitor your Campus Readiness Score and risk level in the Success Center, check attendance impact before applying for leave, and explore placement drives.</div>
+            </div>
+            <a href="/success-center.html" class="btn btn-sm">Open Success Center &rarr;</a>
+        `;
+
+        try {
+            const [successRes, notifRes] = await Promise.all([
+                SmartCampusApp.apiFetch("/api/success-center/me"),
+                SmartCampusApp.apiFetch("/api/notifications?includeExpired=false")
+            ]);
+
+            const notices = notifRes.ok ? await notifRes.json() : [];
+            const noticeCount = Array.isArray(notices) ? notices.length : 0;
+
+            if (!successRes.ok) {
+                const msg = await SmartCampusApp.extractErrorMessage(successRes, "Academic profile not linked yet.");
+                statsEl.innerHTML = [
+                    buildStatCard({ label: "Attendance", value: "Unavailable", meta: "Profile link required", icon: "attendance" }),
+                    buildStatCard({ label: "Exam Average", value: "Unavailable", meta: "Profile link required", icon: "exams" }),
+                    buildStatCard({ label: "Campus Readiness", value: "Unavailable", meta: "Profile link required", icon: "successCenter" }),
+                    buildStatCard({ label: "Active Notices", value: String(noticeCount), meta: noticeCount === 0 ? "You're all caught up" : "Active announcements", icon: "notifications" })
+                ].join("");
+                contextEl.innerHTML = `
+                    <div>
+                        <div class="role-context-title">Academic Profile Status</div>
+                        <div class="role-context-text">${SmartCampusApp.escapeHtml(msg)}</div>
+                    </div>
+                    <a href="/notifications.html" class="btn btn-sm">View Notices &rarr;</a>
+                `;
+                return;
+            }
+
+            const data = await successRes.json();
+            heroEyebrow.textContent = `Student Portal • ${data.rollNumber} • ${data.department || "Department"} (Sem ${data.semester ?? "-"})`;
+
+            const attVal = data.attendanceAvailable ? `${Number(data.attendancePercentage).toFixed(2)}%` : "No Records";
+            const attMeta = data.attendanceAvailable
+                ? `${data.attendedClasses} / ${data.totalAttendanceClasses} classes attended`
+                : "No attendance recorded yet";
+
+            const marksVal = data.marksAvailable ? `${Number(data.averageMarksPercentage).toFixed(2)}%` : "No Results";
+            const marksMeta = data.marksAvailable
+                ? `${data.passedExamCount} PASS / ${data.failedExamCount} FAIL (${data.examCount} exam${data.examCount === 1 ? "" : "s"})`
+                : "No exam results published yet";
+
+            const readinessVal = data.readinessScore && data.readinessScore.normalizedScore !== null
+                ? `${Number(data.readinessScore.normalizedScore).toFixed(1)} / 100`
+                : "No Data";
+            const readinessMeta = `Risk Level: ${data.riskLevel || "LOW"}`;
+
+            statsEl.innerHTML = [
+                buildStatCard({ label: "Attendance", value: attVal, meta: attMeta, icon: "attendance" }),
+                buildStatCard({ label: "Exam Average", value: marksVal, meta: marksMeta, icon: "exams" }),
+                buildStatCard({ label: "Campus Readiness", value: readinessVal, meta: readinessMeta, icon: "successCenter" }),
+                buildStatCard({ label: "Active Notices", value: String(noticeCount), meta: noticeCount === 0 ? "You're all caught up" : "Targeted to your role & dept", icon: "notifications" })
+            ].join("");
+        } catch (err) {
+            statsEl.innerHTML = [
+                buildStatCard({ label: "Attendance", value: "-", meta: "Unable to load", icon: "attendance" }),
+                buildStatCard({ label: "Exam Average", value: "-", meta: "Unable to load", icon: "exams" }),
+                buildStatCard({ label: "Campus Readiness", value: "-", meta: "Unable to load", icon: "successCenter" }),
+                buildStatCard({ label: "Active Notices", value: "-", meta: "Unable to load", icon: "notifications" })
+            ].join("");
+        }
+    }
+
+    initDashboard();
+</script>
+</body>
+</html>

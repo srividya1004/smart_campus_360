@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamified Learning &amp; Skill Challenge Center | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <section class="hero-banner">
+                <div>
+                    <div class="hero-eyebrow">
+                        <span class="status-dot"></span>
+                        <span id="challengeHeroBadge">Interactive Skill Practice &amp; XP</span>
+                    </div>
+                    <h1 id="challengeHeroTitle">Gamified Learning &amp; Skill Challenge Center</h1>
+                    <p id="challengeHeroDesc">Practice quizzes and output-prediction coding exercises aligned to your Placement Gap Analyzer, earn XP and badges, and track topic mastery.</p>
+                </div>
+                <div class="hero-actions" id="challengeHeroActions">
+                    <a href="/placement-gap.html" class="btn btn-light">Gap Analyzer &amp; Prep &rarr;</a>
+                    <a href="/placements.html" class="btn btn-ghost-light">Placement Drives</a>
+                </div>
+            </section>
+
+            <div class="stats-grid" id="challengeStatsGrid"></div>
+
+            <!-- STUDENT WORKSPACE -->
+            <div id="studentChallengeWorkspace" class="hidden">
+                <!-- Daily Challenge + Badges -->
+                <div class="cards-grid" style="margin-bottom: 22px;">
+                    <section class="panel" style="margin-bottom:0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Daily Challenge Spotlight</h2>
+                                <p>Complete today's highlighted challenge to unlock the Daily Challenge Winner badge.</p>
+                            </div>
+                            <span class="status-chip active">Daily Featured</span>
+                        </div>
+                        <div id="dailyChallengeBox" style="margin-top:16px;"></div>
+                    </section>
+
+                    <section class="panel" style="margin-bottom:0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Earned Achievements &amp; Badges</h2>
+                                <p>Milestones unlocked through backend-verified completions and accuracy.</p>
+                            </div>
+                            <span class="semester-pill" id="badgeCountPill">0 Badges</span>
+                        </div>
+                        <div id="badgesContainer" style="margin-top:16px;display:grid;gap:10px;"></div>
+                    </section>
+                </div>
+
+                <!-- Interactive Challenge Player / Submission Result -->
+                <section class="panel hidden" id="challengePlayerPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="playerTitle">Challenge Player</h2>
+                            <p id="playerMeta"></p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="semester-pill hidden" id="playerTimerBadge">Timer: --:--</span>
+                            <button type="button" class="btn btn-secondary btn-sm" id="closePlayerBtn">Close</button>
+                        </div>
+                    </div>
+                    <div id="playerBody" style="margin-top: 18px;"></div>
+                </section>
+
+                <!-- Personalized Practice Linked to Placement Gap Analyzer -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Personalized Challenges (Gap-Analyzer Driven)</h2>
+                            <p>Challenges prioritized by your Placement Gap Analyzer weak skills, drive requirements, and recent challenge accuracy.</p>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <select id="personalizedDriveSelect" style="min-width:260px;" aria-label="Target placement drive">
+                                <option value="">Based on all skills &amp; attempt history</option>
+                            </select>
+                            <button type="button" class="btn btn-sm" id="refreshPersonalizedBtn">Update Mix</button>
+                        </div>
+                    </div>
+                    <div id="personalizedGrid" class="cards-grid" style="margin-top: 16px;"></div>
+                </section>
+
+                <!-- All Active Challenges Catalogue -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>All Skill &amp; Coding Challenges</h2>
+                            <p>Note: Coding exercises use structured answer/expected-output verification without executing untrusted server code.</p>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <select id="filterCategory" style="width:auto;min-width:185px;" aria-label="Filter by category">
+                                <option value="">All Categories</option>
+                                <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                                <option value="DATABASE_SKILLS">Database Skills</option>
+                                <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                                <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Reasoning</option>
+                                <option value="COMMUNICATION">Communication</option>
+                                <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                            </select>
+                            <select id="filterDifficulty" style="width:auto;min-width:140px;" aria-label="Filter by difficulty">
+                                <option value="">All Levels</option>
+                                <option value="BEGINNER">Beginner</option>
+                                <option value="INTERMEDIATE">Intermediate</option>
+                                <option value="ADVANCED">Advanced</option>
+                            </select>
+                            <select id="filterType" style="width:auto;min-width:155px;" aria-label="Filter by type">
+                                <option value="">All Types</option>
+                                <option value="QUIZ">Quiz Challenge</option>
+                                <option value="CODING_EXERCISE">Coding Exercise</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="allChallengesGrid" class="cards-grid" style="margin-top: 16px;"></div>
+                </section>
+
+                <!-- Strengths, Weak Areas & Attempt History -->
+                <div class="cards-grid" style="margin-bottom: 22px;">
+                    <section class="panel" style="margin-bottom:0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Topic Mastery &amp; Focus Areas</h2>
+                                <p>Topic-level strengths (&ge;80%) and weak topics (&lt;60%) from your attempt history.</p>
+                            </div>
+                        </div>
+                        <div id="topicMasteryBox" style="margin-top:16px;"></div>
+                    </section>
+
+                    <section class="panel" style="margin-bottom:0;">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Class XP Leaderboard</h2>
+                                <p>Privacy-safe ranking showing display tags, XP, passed challenges, and badge counts.</p>
+                            </div>
+                        </div>
+                        <div class="table-wrap" style="margin-top:16px;">
+                            <table style="min-width:480px;">
+                                <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Learner</th>
+                                    <th>Total XP</th>
+                                    <th>Passed</th>
+                                    <th>Badges</th>
+                                </tr>
+                                </thead>
+                                <tbody id="studentLeaderboardBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>My Private Attempt History</h2>
+                            <p>Only you can view your detailed quiz attempts, scores, and XP gains.</p>
+                        </div>
+                        <span class="semester-pill" id="attemptCountPill">0 Attempts</span>
+                    </div>
+                    <div class="table-wrap" style="margin-top: 16px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Challenge</th>
+                                <th>Category / Topic</th>
+                                <th>Difficulty</th>
+                                <th>Score &amp; Accuracy</th>
+                                <th>XP Earned</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="attemptHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ADMIN & FACULTY CURATOR WORKSPACE -->
+            <div id="curatorChallengeWorkspace" class="hidden">
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="curatorChallengeFormTitle">Create / Manage Skill Challenge</h2>
+                            <p>Configure quizzes or answer-based coding exercises across technical, aptitude, communication, and interview domains.</p>
+                        </div>
+                    </div>
+
+                    <form id="curatorChallengeForm">
+                        <input type="hidden" id="curatorChallengeId">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="chTitle">Challenge Title</label>
+                                <input type="text" id="chTitle" maxlength="180" required placeholder="e.g. Spring Boot REST Fundamentals">
+                            </div>
+                            <div class="field">
+                                <label for="chType">Challenge Type</label>
+                                <select id="chType" required>
+                                    <option value="QUIZ">Quiz Challenge (MCQ)</option>
+                                    <option value="CODING_EXERCISE">Coding Exercise (Output/Answer)</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="chCategory">Skill Category</label>
+                                <select id="chCategory" required>
+                                    <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                                    <option value="DATABASE_SKILLS">Database Skills</option>
+                                    <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                                    <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Reasoning</option>
+                                    <option value="COMMUNICATION">Communication</option>
+                                    <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="chTopic">Skill Topic</label>
+                                <input type="text" id="chTopic" maxlength="100" required placeholder="e.g. Java, SQL, Aptitude">
+                            </div>
+                            <div class="field">
+                                <label for="chDifficulty">Difficulty</label>
+                                <select id="chDifficulty" required>
+                                    <option value="BEGINNER">Beginner</option>
+                                    <option value="INTERMEDIATE">Intermediate</option>
+                                    <option value="ADVANCED">Advanced</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="chXpReward">Max XP Reward (10 - 200)</label>
+                                <input type="number" id="chXpReward" min="10" max="200" value="40" required>
+                            </div>
+                            <div class="field">
+                                <label for="chTimeLimit">Time Limit (Minutes, Optional)</label>
+                                <input type="number" id="chTimeLimit" min="1" max="120" placeholder="Blank for untimed">
+                            </div>
+                            <div class="field">
+                                <label for="chDaily">Daily Challenge</label>
+                                <select id="chDaily">
+                                    <option value="false">No</option>
+                                    <option value="true">Yes (Featured Daily)</option>
+                                </select>
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="chDescription">Description</label>
+                                <textarea id="chDescription" rows="2" maxlength="1000" required placeholder="Describe what skills this challenge assesses"></textarea>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="btn" id="saveChallengeBtn">Save Challenge</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelChallengeEditBtn">Cancel Edit</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap" style="margin-top: 20px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type / Category / Topic</th>
+                                <th>Difficulty &amp; XP</th>
+                                <th>Questions</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="curatorChallengesBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="questionManagerTitle">Question Bank for Challenge</h2>
+                            <p>Add MCQ or structured expected-output coding questions with clear answer explanations.</p>
+                        </div>
+                        <select id="curatorQuestionChallengeSelect" style="min-width:290px;" aria-label="Select challenge to manage questions">
+                            <option value="">Select challenge...</option>
+                        </select>
+                    </div>
+
+                    <form id="questionForm">
+                        <input type="hidden" id="questionId">
+                        <div class="form-grid">
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="qPrompt">Question Prompt</label>
+                                <textarea id="qPrompt" rows="2" maxlength="1500" required placeholder="Question text"></textarea>
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="qCodeSnippet">Code Snippet (Optional)</label>
+                                <textarea id="qCodeSnippet" rows="3" maxlength="2000" placeholder="Optional code snippet for output tracing"></textarea>
+                            </div>
+                            <div class="field">
+                                <label for="qSampleInput">Sample Input (Optional)</label>
+                                <input type="text" id="qSampleInput" maxlength="500">
+                            </div>
+                            <div class="field">
+                                <label for="qOutputHint">Expected Output Format Hint (Optional)</label>
+                                <input type="text" id="qOutputHint" maxlength="500">
+                            </div>
+                            <div class="field">
+                                <label for="qOptionA">Option A (MCQ)</label>
+                                <input type="text" id="qOptionA" maxlength="400">
+                            </div>
+                            <div class="field">
+                                <label for="qOptionB">Option B (MCQ)</label>
+                                <input type="text" id="qOptionB" maxlength="400">
+                            </div>
+                            <div class="field">
+                                <label for="qOptionC">Option C (MCQ)</label>
+                                <input type="text" id="qOptionC" maxlength="400">
+                            </div>
+                            <div class="field">
+                                <label for="qOptionD">Option D (MCQ)</label>
+                                <input type="text" id="qOptionD" maxlength="400">
+                            </div>
+                            <div class="field">
+                                <label for="qCorrectOption">Correct Option (If MCQ)</label>
+                                <select id="qCorrectOption">
+                                    <option value="">None (Use Expected Text Output)</option>
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                    <option value="D">D</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="qExpectedText">Expected Text Output (If Coding Exercise)</label>
+                                <input type="text" id="qExpectedText" maxlength="500" placeholder="e.g. 20 or true-false">
+                            </div>
+                            <div class="field">
+                                <label for="qPoints">Points (1 - 100)</label>
+                                <input type="number" id="qPoints" min="1" max="100" value="10" required>
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="qExplanation">Answer Explanation (Shown After Submit)</label>
+                                <textarea id="qExplanation" rows="2" maxlength="1000" required placeholder="Explain why this answer is correct"></textarea>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="btn" id="saveQuestionBtn">Add Question</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelQuestionEditBtn">Cancel Edit</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap" style="margin-top: 20px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Prompt</th>
+                                <th>Answer Key</th>
+                                <th>Points</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="curatorQuestionsBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const CATEGORY_LABELS = {
+        PROGRAMMING_LANGUAGES: "Programming Languages",
+        DATABASE_SKILLS: "Database Skills",
+        TECHNICAL_SKILLS: "Technical Skills",
+        APTITUDE_PROBLEM_SOLVING: "Aptitude & Reasoning",
+        COMMUNICATION: "Communication",
+        INTERVIEW_PREPARATION: "Interview Preparation"
+    };
+
+    let currentUser = null;
+    let studentDashboard = null;
+    let allChallenges = [];
+    let personalizedList = [];
+    let leaderboard = [];
+    let activePlayDetail = null;
+    let timerInterval = null;
+    let playStartedAtMs = 0;
+    let curatorChallenges = [];
+    let curatorQuestions = [];
+
+    function categoryLabel(cat) {
+        return CATEGORY_LABELS[cat] || cat;
+    }
+
+    function difficultyBadge(diff) {
+        if (diff === "BEGINNER") return '<span class="status-chip active">BEGINNER</span>';
+        if (diff === "INTERMEDIATE") return '<span class="status-chip readonly">INTERMEDIATE</span>';
+        return '<span class="status-chip restricted">ADVANCED</span>';
+    }
+
+    function typePill(type) {
+        return type === "CODING_EXERCISE"
+            ? '<span class="roll-pill">CODING EXERCISE</span>'
+            : '<span class="roll-pill">QUIZ</span>';
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function renderStudentStats() {
+        if (!studentDashboard) return;
+        document.getElementById("challengeStatsGrid").innerHTML = [
+            buildStatCard("Total XP Earned", String(studentDashboard.totalXp), "From verified completions", "successCenter"),
+            buildStatCard("Challenges Passed", String(studentDashboard.passedChallengesCount), `${studentDashboard.totalAttempts} total attempt(s)`, "check"),
+            buildStatCard("Overall Accuracy", `${Number(studentDashboard.overallAccuracy || 0).toFixed(1)}%`, `Suggested tier: ${studentDashboard.suggestedDifficulty}`, "attendance"),
+            buildStatCard("Badges Earned", String((studentDashboard.badges || []).length), "Achievement milestones", "shield")
+        ].join("");
+    }
+
+    function renderDailyAndBadges() {
+        const daily = studentDashboard ? studentDashboard.dailyChallenge : null;
+        const dailyBox = document.getElementById("dailyChallengeBox");
+        if (!daily) {
+            dailyBox.innerHTML = `<div class="table-state"><h3>No Daily Challenge designated</h3><p>Explore Personalized or All Challenges below to earn XP.</p></div>`;
+        } else {
+            dailyBox.innerHTML = `
+                <div class="role-context-panel" style="margin-bottom:0;flex-direction:column;align-items:flex-start;">
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        ${typePill(daily.challengeType)}
+                        ${difficultyBadge(daily.difficulty)}
+                        <span class="semester-pill">+${daily.xpReward} XP</span>
+                    </div>
+                    <div class="role-context-title" style="margin-top:6px;">${SmartCampusApp.escapeHtml(daily.title)}</div>
+                    <div class="role-context-text">${SmartCampusApp.escapeHtml(daily.description)}</div>
+                    <button type="button" class="btn btn-sm" style="margin-top:8px;" data-start-challenge="${daily.id}">Start Daily Challenge &rarr;</button>
+                </div>
+            `;
+        }
+
+        const badges = studentDashboard ? (studentDashboard.badges || []) : [];
+        document.getElementById("badgeCountPill").textContent = `${badges.length} Badge${badges.length === 1 ? "" : "s"}`;
+        const badgesContainer = document.getElementById("badgesContainer");
+        if (!badges.length) {
+            badgesContainer.innerHTML = `<div class="table-state"><h3>No badges unlocked yet</h3><p>Submit your first challenge to unlock achievement badges.</p></div>`;
+        } else {
+            badgesContainer.innerHTML = badges.map(b => `
+                <div style="border:1px solid var(--sc-border);border-radius:10px;padding:11px 14px;background:var(--sc-surface-soft);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div>
+                        <strong style="color:var(--sc-navy);font-size:0.92rem;">${SmartCampusApp.escapeHtml(b.badgeName)}</strong>
+                        <div class="field-hint">${SmartCampusApp.escapeHtml(b.description)}</div>
+                    </div>
+                    <span class="status-chip active">${SmartCampusApp.escapeHtml(b.earnedDate)}</span>
+                </div>
+            `).join("");
+        }
+    }
+
+    function renderChallengeCard(challenge, extraReasonHtml) {
+        const disabled = challenge.questionCount === 0;
+        const timeText = challenge.timeLimitMinutes ? `${challenge.timeLimitMinutes} min timer` : "Untimed";
+        return `
+            <article class="card module-card is-featured">
+                <div>
+                    <div class="module-card-top">
+                        ${typePill(challenge.challengeType)}
+                        ${difficultyBadge(challenge.difficulty)}
+                    </div>
+                    <div class="module-category">${SmartCampusApp.escapeHtml(categoryLabel(challenge.skillCategory))} &bull; ${SmartCampusApp.escapeHtml(challenge.skillTopic)}</div>
+                    <h3>${SmartCampusApp.escapeHtml(challenge.title)}</h3>
+                    <p>${SmartCampusApp.escapeHtml(challenge.description)}</p>
+                    ${extraReasonHtml || ""}
+                </div>
+                <div class="module-card-footer">
+                    <span class="module-footer-note">${challenge.questionCount} Qs &bull; ${challenge.xpReward} XP &bull; ${timeText}</span>
+                    <button type="button" class="btn btn-sm" ${disabled ? "disabled" : ""} data-start-challenge="${challenge.id}">${disabled ? "No Questions" : "Start Challenge"}</button>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderPersonalizedChallenges() {
+        const grid = document.getElementById("personalizedGrid");
+        if (!personalizedList.length) {
+            grid.innerHTML = `<div class="table-state" style="grid-column:1 / -1;"><h3>No active challenges available</h3><p>Check back once faculty or administrators publish skill challenges.</p></div>`;
+            return;
+        }
+        grid.innerHTML = personalizedList.slice(0, 6).map(item =>
+            renderChallengeCard(
+                item.challenge,
+                `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--sc-violet-soft);color:var(--sc-indigo);font-size:0.8rem;font-weight:600;">${SmartCampusApp.escapeHtml(item.recommendationReason)}</div>`
+            )
+        ).join("");
+    }
+
+    function renderAllChallenges() {
+        const cat = document.getElementById("filterCategory").value;
+        const diff = document.getElementById("filterDifficulty").value;
+        const type = document.getElementById("filterType").value;
+        const filtered = allChallenges.filter(c =>
+            (!cat || c.skillCategory === cat)
+            && (!diff || c.difficulty === diff)
+            && (!type || c.challengeType === type)
+        );
+        const grid = document.getElementById("allChallengesGrid");
+        if (!filtered.length) {
+            grid.innerHTML = `<div class="table-state" style="grid-column:1 / -1;"><h3>No challenges match these filters</h3><p>Try clearing one of the category, difficulty, or type filters.</p></div>`;
+            return;
+        }
+        grid.innerHTML = filtered.map(c => renderChallengeCard(c, "")).join("");
+    }
+
+    function renderTopicMasteryAndHistory() {
+        const box = document.getElementById("topicMasteryBox");
+        const topics = studentDashboard ? (studentDashboard.topicPerformances || []) : [];
+        if (!topics.length) {
+            box.innerHTML = `<div class="table-state"><h3>No performance history yet</h3><p>Complete a challenge to see strengths, weak topics, and improvement areas.</p></div>`;
+        } else {
+            box.innerHTML = `<div style="display:grid;gap:10px;">${topics.map(t => {
+                const fillClass = t.averageAccuracy < 60 ? "is-low" : (t.averageAccuracy < 80 ? "is-mid" : "");
+                return `
+                    <div style="border:1px solid var(--sc-border);border-radius:10px;padding:12px 14px;background:var(--sc-surface-soft);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                            <strong style="color:var(--sc-navy);">${SmartCampusApp.escapeHtml(t.skillTopic)} <span class="field-hint">(${t.attempts} attempt${t.attempts === 1 ? "" : "s"})</span></strong>
+                            <span style="font-weight:700;font-size:0.84rem;color:var(--sc-indigo);">${Number(t.averageAccuracy).toFixed(1)}% &bull; ${SmartCampusApp.escapeHtml(t.standing)}</span>
+                        </div>
+                        <div class="progress-track" style="max-width:100%;display:block;"><div class="progress-fill ${fillClass}" style="width:${Math.min(100, t.averageAccuracy)}%;"></div></div>
+                    </div>
+                `;
+            }).join("")}</div>`;
+        }
+
+        const attempts = studentDashboard ? (studentDashboard.recentAttempts || []) : [];
+        document.getElementById("attemptCountPill").textContent = `${attempts.length} Attempt${attempts.length === 1 ? "" : "s"}`;
+        const tbody = document.getElementById("attemptHistoryBody");
+        if (!attempts.length) {
+            tbody.innerHTML = `<tr><td colspan="7"><div class="table-state"><h3>No attempts recorded yet</h3><p>Your private challenge attempts and scores will appear here.</p></div></td></tr>`;
+        } else {
+            tbody.innerHTML = attempts.map(a => `
+                <tr>
+                    <td><strong>${SmartCampusApp.escapeHtml(a.challengeTitle)}</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(categoryLabel(a.skillCategory))} &bull; ${SmartCampusApp.escapeHtml(a.skillTopic)}</td>
+                    <td>${difficultyBadge(a.difficulty)}</td>
+                    <td><strong>${a.scoreEarned} / ${a.maxScore}</strong> (${Number(a.accuracyPercentage).toFixed(1)}%)</td>
+                    <td><strong>+${a.xpAwarded} XP</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(a.submittedDate)}</td>
+                    <td>${a.passed ? '<span class="status-chip active">PASSED</span>' : '<span class="status-chip restricted">PRACTICE MORE</span>'}</td>
+                </tr>
+            `).join("");
+        }
+
+        const lbBody = document.getElementById("studentLeaderboardBody");
+        if (!leaderboard.length) {
+            lbBody.innerHTML = `<tr><td colspan="5"><div class="table-state"><p>No leaderboard entries yet.</p></div></td></tr>`;
+        } else {
+            lbBody.innerHTML = leaderboard.map(e => `
+                <tr>
+                    <td><strong>#${e.rank}</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(e.displayName)}</td>
+                    <td><strong>${e.totalXp} XP</strong></td>
+                    <td>${e.challengesPassed}</td>
+                    <td>${e.badgeCount}</td>
+                </tr>
+            `).join("");
+        }
+    }
+
+    async function startChallengePlayer(challengeId) {
+        stopTimer();
+        SmartCampusApp.hideAlert("statusAlert");
+        const resp = await SmartCampusApp.apiFetch(`/api/challenges/${challengeId}`);
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to open challenge."));
+            return;
+        }
+        activePlayDetail = await resp.json();
+        playStartedAtMs = Date.now();
+
+        const ch = activePlayDetail.challenge;
+        const panel = document.getElementById("challengePlayerPanel");
+        panel.classList.remove("hidden");
+        document.getElementById("playerTitle").textContent = ch.title;
+        document.getElementById("playerMeta").textContent =
+            `${categoryLabel(ch.skillCategory)} • ${ch.skillTopic} • ${ch.difficulty} • Up to ${ch.xpReward} XP`;
+
+        const timerBadge = document.getElementById("playerTimerBadge");
+        if (ch.timeLimitMinutes) {
+            let remainingSec = ch.timeLimitMinutes * 60;
+            timerBadge.classList.remove("hidden");
+            const updateTimerText = () => {
+                const mins = Math.floor(remainingSec / 60);
+                const secs = remainingSec % 60;
+                timerBadge.textContent = `Timer: ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            };
+            updateTimerText();
+            timerInterval = setInterval(() => {
+                remainingSec = Math.max(0, remainingSec - 1);
+                updateTimerText();
+                if (remainingSec === 0) {
+                    stopTimer();
+                }
+            }, 1000);
+        } else {
+            timerBadge.classList.add("hidden");
+        }
+
+        const questionsHtml = activePlayDetail.questions.map((q, idx) => {
+            const codeHtml = q.codeSnippet
+                ? `<pre style="background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:0.84rem;margin:10px 0;"><code>${SmartCampusApp.escapeHtml(q.codeSnippet)}</code></pre>`
+                : "";
+            const hintHtml = (q.sampleInput || q.expectedOutputHint)
+                ? `<div class="field-hint" style="margin-bottom:8px;">${q.sampleInput ? `Input: ${SmartCampusApp.escapeHtml(q.sampleInput)} ` : ""}${q.expectedOutputHint ? `| Expected format: ${SmartCampusApp.escapeHtml(q.expectedOutputHint)}` : ""}</div>`
+                : "";
+
+            let inputHtml = "";
+            if (q.answerMode === "TEXT_OUTPUT") {
+                inputHtml = `<input type="text" data-question-text="${q.id}" required placeholder="Enter expected output or exact answer">`;
+            } else {
+                const opts = [
+                    { key: "A", val: q.optionA },
+                    { key: "B", val: q.optionB },
+                    { key: "C", val: q.optionC },
+                    { key: "D", val: q.optionD }
+                ].filter(o => o.val);
+                inputHtml = `<div style="display:grid;gap:8px;margin-top:8px;">${opts.map(o => `
+                    <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--sc-border);border-radius:8px;background:#ffffff;cursor:pointer;">
+                        <input type="radio" name="q_opt_${q.id}" value="${o.key}" style="width:auto;" required>
+                        <span><strong>${o.key}.</strong> ${SmartCampusApp.escapeHtml(o.val)}</span>
+                    </label>
+                `).join("")}</div>`;
+            }
+
+            return `
+                <article class="card" style="padding:18px;margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                        <strong>Question ${idx + 1}</strong>
+                        <span class="semester-pill">${q.points} Points</span>
+                    </div>
+                    <p style="font-weight:600;color:var(--sc-navy);">${SmartCampusApp.escapeHtml(q.prompt)}</p>
+                    ${codeHtml}
+                    ${hintHtml}
+                    ${inputHtml}
+                </article>
+            `;
+        }).join("");
+
+        document.getElementById("playerBody").innerHTML = `
+            <form id="playSubmissionForm">
+                ${questionsHtml}
+                <div class="actions">
+                    <button type="submit" class="btn">Submit Answers for Evaluation</button>
+                </div>
+            </form>
+        `;
+
+        document.getElementById("playSubmissionForm").addEventListener("submit", submitActiveChallenge);
+        panel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function submitActiveChallenge(event) {
+        event.preventDefault();
+        if (!activePlayDetail) return;
+        stopTimer();
+
+        const answers = activePlayDetail.questions.map(q => {
+            if (q.answerMode === "TEXT_OUTPUT") {
+                const input = document.querySelector(`input[data-question-text="${q.id}"]`);
+                return { questionId: q.id, textAnswer: input ? input.value.trim() : "" };
+            }
+            const checked = document.querySelector(`input[name="q_opt_${q.id}"]:checked`);
+            return { questionId: q.id, selectedOption: checked ? checked.value : "" };
+        });
+
+        const timeTakenSeconds = Math.max(1, Math.round((Date.now() - playStartedAtMs) / 1000));
+        const resp = await SmartCampusApp.apiFetch(`/api/challenges/${activePlayDetail.challenge.id}/submit`, {
+            method: "POST",
+            body: JSON.stringify({ answers, timeTakenSeconds })
+        });
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Submission failed."));
+            return;
+        }
+
+        const result = await resp.json();
+        renderSubmissionFeedback(result);
+        await loadStudentChallengeWorkspace();
+    }
+
+    function renderSubmissionFeedback(result) {
+        const badgesHtml = (result.newlyUnlockedBadges || []).length
+            ? `<div class="alert alert-success" style="margin-bottom:14px;"><span>New Badge Unlocked: <strong>${result.newlyUnlockedBadges.map(b => SmartCampusApp.escapeHtml(b.badgeName)).join(", ")}</strong></span></div>`
+            : "";
+
+        const reassessmentHtml = result.reassessmentSuggestion
+            ? `<div class="alert alert-info" style="margin-bottom:14px;"><span>${SmartCampusApp.escapeHtml(result.reassessmentSuggestion)} <a href="/placement-gap.html" style="font-weight:700;color:var(--sc-indigo);">Open Gap Analyzer &rarr;</a></span></div>`
+            : "";
+
+        const feedbackRows = (result.feedback || []).map((f, idx) => `
+            <article class="card" style="padding:16px;margin-bottom:12px;border-left:4px solid ${f.correct ? "var(--sc-success)" : "var(--sc-danger)"};">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+                    <strong>Question ${idx + 1}: ${f.correct ? "Correct" : "Incorrect"} (${f.pointsEarned}/${f.maxPoints})</strong>
+                    ${f.correct ? '<span class="status-chip active">CORRECT</span>' : '<span class="status-chip" style="background:#fde8eb;color:#b42336;">REVIEW</span>'}
+                </div>
+                <p style="margin-bottom:6px;">${SmartCampusApp.escapeHtml(f.prompt)}</p>
+                <div class="field-hint">Your answer: <strong>${SmartCampusApp.escapeHtml(f.submittedAnswer)}</strong> &bull; Correct answer: <strong>${SmartCampusApp.escapeHtml(f.correctAnswer)}</strong></div>
+                <p style="font-size:0.86rem;color:var(--sc-navy);margin-top:6px;"><strong>Explanation:</strong> ${SmartCampusApp.escapeHtml(f.explanation)}</p>
+            </article>
+        `).join("");
+
+        document.getElementById("playerBody").innerHTML = `
+            <div class="role-context-panel" style="margin-bottom:14px;">
+                <div>
+                    <div class="role-context-title">Result: ${result.scoreEarned} / ${result.maxScore} (${Number(result.accuracyPercentage).toFixed(1)}% Accuracy)</div>
+                    <div class="role-context-text">${SmartCampusApp.escapeHtml(result.xpNote)}</div>
+                </div>
+                ${result.passed ? '<span class="status-chip active">PASSED</span>' : '<span class="status-chip restricted">KEEP PRACTICING</span>'}
+            </div>
+            ${badgesHtml}
+            ${reassessmentHtml}
+            ${feedbackRows}
+        `;
+    }
+
+    async function loadStudentChallengeWorkspace() {
+        const driveId = document.getElementById("personalizedDriveSelect").value;
+        const personalizedUrl = driveId
+            ? `/api/challenges/personalized?driveId=${encodeURIComponent(driveId)}`
+            : "/api/challenges/personalized";
+
+        const [dashResp, allResp, persResp, lbResp, drivesResp] = await Promise.all([
+            SmartCampusApp.apiFetch("/api/challenges/dashboard/me"),
+            SmartCampusApp.apiFetch("/api/challenges"),
+            SmartCampusApp.apiFetch(personalizedUrl),
+            SmartCampusApp.apiFetch("/api/challenges/leaderboard"),
+            SmartCampusApp.apiFetch("/api/placement-gap/drives")
+        ]);
+
+        if (dashResp.status === 401 || allResp.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
+        if (!dashResp.ok) {
+            const msg = await SmartCampusApp.extractErrorMessage(dashResp, "Unable to load your Skill Challenge Center.");
+            SmartCampusApp.showAlert("statusAlert", "error", msg);
+            document.getElementById("studentChallengeWorkspace").classList.add("hidden");
+            return;
+        }
+
+        studentDashboard = await dashResp.json();
+        allChallenges = allResp.ok ? await allResp.json() : [];
+        personalizedList = persResp.ok ? await persResp.json() : [];
+        leaderboard = lbResp.ok ? await lbResp.json() : [];
+        const drives = drivesResp.ok ? await drivesResp.json() : [];
+
+        const driveSel = document.getElementById("personalizedDriveSelect");
+        const prev = driveSel.value;
+        driveSel.innerHTML = `<option value="">All assessed skills &amp; attempt history</option>` +
+            drives.map(d => `<option value="${d.id}">${SmartCampusApp.escapeHtml(d.companyName)} - ${SmartCampusApp.escapeHtml(d.jobRole)}</option>`).join("");
+        if (prev) {
+            driveSel.value = prev;
+        }
+
+        renderStudentStats();
+        renderDailyAndBadges();
+        renderPersonalizedChallenges();
+        renderAllChallenges();
+        renderTopicMasteryAndHistory();
+    }
+
+    async function loadCuratorWorkspace() {
+        const [chResp, lbResp] = await Promise.all([
+            SmartCampusApp.apiFetch("/api/challenges?includeInactive=true"),
+            SmartCampusApp.apiFetch("/api/challenges/leaderboard")
+        ]);
+        curatorChallenges = await chResp.json();
+        leaderboard = await lbResp.json();
+
+        const activeCount = curatorChallenges.filter(c => c.active).length;
+        const totalQuestions = curatorChallenges.reduce((sum, c) => sum + Number(c.questionCount || 0), 0);
+        document.getElementById("challengeStatsGrid").innerHTML = [
+            buildStatCard("Total Challenges", String(curatorChallenges.length), `${activeCount} currently active`, "layers"),
+            buildStatCard("Total Questions", String(totalQuestions), "Quizzes & coding exercises", "exams"),
+            buildStatCard("Active Learners", String(leaderboard.length), "Students with XP earned", "students"),
+            buildStatCard("Curator Role", currentUser.role, "Manage questions & XP", "shield")
+        ].join("");
+
+        const sel = document.getElementById("curatorQuestionChallengeSelect");
+        const prev = sel.value;
+        sel.innerHTML = curatorChallenges.length
+            ? curatorChallenges.map(c => `<option value="${c.id}">${SmartCampusApp.escapeHtml(c.title)} (${c.difficulty})</option>`).join("")
+            : `<option value="">Create a challenge first</option>`;
+        if (prev && curatorChallenges.some(c => String(c.id) === prev)) {
+            sel.value = prev;
+        }
+
+        const tbody = document.getElementById("curatorChallengesBody");
+        tbody.innerHTML = curatorChallenges.length
+            ? curatorChallenges.map(c => `
+                <tr>
+                    <td><strong>${SmartCampusApp.escapeHtml(c.title)}</strong>${c.dailyChallenge ? '<div><span class="status-chip active">Daily Featured</span></div>' : ''}</td>
+                    <td>${typePill(c.challengeType)} <div class="field-hint">${SmartCampusApp.escapeHtml(categoryLabel(c.skillCategory))} &bull; ${SmartCampusApp.escapeHtml(c.skillTopic)}</div></td>
+                    <td>${difficultyBadge(c.difficulty)} &bull; <strong>${c.xpReward} XP</strong></td>
+                    <td>${c.questionCount}</td>
+                    <td>${c.active ? '<span class="status-chip active">Active</span>' : '<span class="status-chip planned">Inactive</span>'}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-action="edit-ch" data-id="${c.id}">Edit</button>
+                            <button type="button" class="btn ${c.active ? "btn-danger" : "btn-sm"} btn-sm" data-action="toggle-ch" data-id="${c.id}" data-active="${!c.active}">${c.active ? "Deactivate" : "Activate"}</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("")
+            : `<tr><td colspan="6"><div class="table-state"><h3>No challenges created</h3></div></td></tr>`;
+
+        if (sel.value) {
+            await loadCuratorQuestions(sel.value);
+        } else {
+            document.getElementById("curatorQuestionsBody").innerHTML = "";
+        }
+    }
+
+    async function loadCuratorQuestions(challengeId) {
+        const resp = await SmartCampusApp.apiFetch(`/api/challenges/${challengeId}/questions`);
+        curatorQuestions = resp.ok ? await resp.json() : [];
+        const tbody = document.getElementById("curatorQuestionsBody");
+        if (!curatorQuestions.length) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="table-state"><h3>No questions yet</h3><p>Add MCQ or output-based coding questions above.</p></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = curatorQuestions.map(q => `
+            <tr>
+                <td>#${q.questionOrder}</td>
+                <td>${SmartCampusApp.escapeHtml(q.prompt)}<div class="field-hint">${SmartCampusApp.escapeHtml(q.explanation)}</div></td>
+                <td><strong>${SmartCampusApp.escapeHtml(q.expectedTextAnswer || ("Option " + q.correctOption))}</strong></td>
+                <td>${q.points}</td>
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-action="edit-q" data-id="${q.id}">Edit</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-action="delete-q" data-id="${q.id}">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function bindStudentEvents() {
+        document.getElementById("closePlayerBtn").addEventListener("click", () => {
+            stopTimer();
+            document.getElementById("challengePlayerPanel").classList.add("hidden");
+        });
+        document.getElementById("refreshPersonalizedBtn").addEventListener("click", loadStudentChallengeWorkspace);
+        document.getElementById("personalizedDriveSelect").addEventListener("change", loadStudentChallengeWorkspace);
+        document.getElementById("filterCategory").addEventListener("change", renderAllChallenges);
+        document.getElementById("filterDifficulty").addEventListener("change", renderAllChallenges);
+        document.getElementById("filterType").addEventListener("change", renderAllChallenges);
+
+        document.getElementById("studentChallengeWorkspace").addEventListener("click", e => {
+            const btn = e.target.closest("button[data-start-challenge]");
+            if (btn) {
+                startChallengePlayer(Number(btn.getAttribute("data-start-challenge")));
+            }
+        });
+    }
+
+    function bindCuratorEvents() {
+        const resetChForm = () => {
+            document.getElementById("curatorChallengeForm").reset();
+            document.getElementById("curatorChallengeId").value = "";
+            document.getElementById("chXpReward").value = "40";
+            document.getElementById("curatorChallengeFormTitle").textContent = "Create / Manage Skill Challenge";
+            document.getElementById("saveChallengeBtn").textContent = "Save Challenge";
+            document.getElementById("cancelChallengeEditBtn").classList.add("hidden");
+        };
+
+        const resetQForm = () => {
+            document.getElementById("questionForm").reset();
+            document.getElementById("questionId").value = "";
+            document.getElementById("qPoints").value = "10";
+            document.getElementById("saveQuestionBtn").textContent = "Add Question";
+            document.getElementById("cancelQuestionEditBtn").classList.add("hidden");
+        };
+
+        document.getElementById("cancelChallengeEditBtn").addEventListener("click", resetChForm);
+        document.getElementById("cancelQuestionEditBtn").addEventListener("click", resetQForm);
+        document.getElementById("curatorQuestionChallengeSelect").addEventListener("change", e => {
+            if (e.target.value) loadCuratorQuestions(e.target.value);
+        });
+
+        document.getElementById("curatorChallengeForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            SmartCampusApp.hideAlert("statusAlert");
+            const id = document.getElementById("curatorChallengeId").value;
+            const timeRaw = document.getElementById("chTimeLimit").value.trim();
+            const existing = id ? curatorChallenges.find(c => c.id === Number(id)) : null;
+            const payload = {
+                title: document.getElementById("chTitle").value.trim(),
+                description: document.getElementById("chDescription").value.trim(),
+                challengeType: document.getElementById("chType").value,
+                skillCategory: document.getElementById("chCategory").value,
+                skillTopic: document.getElementById("chTopic").value.trim(),
+                difficulty: document.getElementById("chDifficulty").value,
+                xpReward: Number(document.getElementById("chXpReward").value),
+                timeLimitMinutes: timeRaw ? Number(timeRaw) : null,
+                dailyChallenge: document.getElementById("chDaily").value === "true",
+                active: existing ? existing.active : true
+            };
+            const resp = await SmartCampusApp.apiFetch(id ? `/api/challenges/${id}` : "/api/challenges", {
+                method: id ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save challenge."));
+                return;
+            }
+            resetChForm();
+            await loadCuratorWorkspace();
+            SmartCampusApp.showAlert("statusAlert", "success", id ? "Challenge updated." : "Challenge created.");
+        });
+
+        document.getElementById("curatorChallengesBody").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const id = Number(btn.getAttribute("data-id"));
+            const action = btn.getAttribute("data-action");
+            if (action === "edit-ch") {
+                const c = curatorChallenges.find(item => item.id === id);
+                if (!c) return;
+                document.getElementById("curatorChallengeId").value = c.id;
+                document.getElementById("chTitle").value = c.title;
+                document.getElementById("chDescription").value = c.description;
+                document.getElementById("chType").value = c.challengeType;
+                document.getElementById("chCategory").value = c.skillCategory;
+                document.getElementById("chTopic").value = c.skillTopic;
+                document.getElementById("chDifficulty").value = c.difficulty;
+                document.getElementById("chXpReward").value = c.xpReward;
+                document.getElementById("chTimeLimit").value = c.timeLimitMinutes || "";
+                document.getElementById("chDaily").value = String(c.dailyChallenge);
+                document.getElementById("curatorChallengeFormTitle").textContent = "Edit Challenge";
+                document.getElementById("saveChallengeBtn").textContent = "Update Challenge";
+                document.getElementById("cancelChallengeEditBtn").classList.remove("hidden");
+            } else if (action === "toggle-ch") {
+                const active = btn.getAttribute("data-active") === "true";
+                const resp = await SmartCampusApp.apiFetch(`/api/challenges/${id}/active?active=${active}`, { method: "PATCH" });
+                if (!resp.ok) {
+                    SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to toggle status."));
+                    return;
+                }
+                await loadCuratorWorkspace();
+            }
+        });
+
+        document.getElementById("questionForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            SmartCampusApp.hideAlert("statusAlert");
+            const chId = document.getElementById("curatorQuestionChallengeSelect").value;
+            if (!chId) {
+                SmartCampusApp.showAlert("statusAlert", "error", "Select a challenge first.");
+                return;
+            }
+            const qId = document.getElementById("questionId").value;
+            const correctOpt = document.getElementById("qCorrectOption").value;
+            const payload = {
+                prompt: document.getElementById("qPrompt").value.trim(),
+                codeSnippet: document.getElementById("qCodeSnippet").value.trim() || null,
+                sampleInput: document.getElementById("qSampleInput").value.trim() || null,
+                expectedOutputHint: document.getElementById("qOutputHint").value.trim() || null,
+                optionA: document.getElementById("qOptionA").value.trim() || null,
+                optionB: document.getElementById("qOptionB").value.trim() || null,
+                optionC: document.getElementById("qOptionC").value.trim() || null,
+                optionD: document.getElementById("qOptionD").value.trim() || null,
+                correctOption: correctOpt || null,
+                expectedTextAnswer: document.getElementById("qExpectedText").value.trim() || null,
+                explanation: document.getElementById("qExplanation").value.trim(),
+                points: Number(document.getElementById("qPoints").value)
+            };
+            const url = qId ? `/api/challenges/questions/${qId}` : `/api/challenges/${chId}/questions`;
+            const resp = await SmartCampusApp.apiFetch(url, {
+                method: qId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save question."));
+                return;
+            }
+            resetQForm();
+            await loadCuratorWorkspace();
+            SmartCampusApp.showAlert("statusAlert", "success", qId ? "Question updated." : "Question added.");
+        });
+
+        document.getElementById("curatorQuestionsBody").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const id = Number(btn.getAttribute("data-id"));
+            const action = btn.getAttribute("data-action");
+            if (action === "edit-q") {
+                const q = curatorQuestions.find(item => item.id === id);
+                if (!q) return;
+                document.getElementById("questionId").value = q.id;
+                document.getElementById("qPrompt").value = q.prompt || "";
+                document.getElementById("qCodeSnippet").value = q.codeSnippet || "";
+                document.getElementById("qSampleInput").value = q.sampleInput || "";
+                document.getElementById("qOutputHint").value = q.expectedOutputHint || "";
+                document.getElementById("qOptionA").value = q.optionA || "";
+                document.getElementById("qOptionB").value = q.optionB || "";
+                document.getElementById("qOptionC").value = q.optionC || "";
+                document.getElementById("qOptionD").value = q.optionD || "";
+                document.getElementById("qCorrectOption").value = q.correctOption || "";
+                document.getElementById("qExpectedText").value = q.expectedTextAnswer || "";
+                document.getElementById("qPoints").value = q.points || 10;
+                document.getElementById("qExplanation").value = q.explanation || "";
+                document.getElementById("saveQuestionBtn").textContent = "Update Question";
+                document.getElementById("cancelQuestionEditBtn").classList.remove("hidden");
+            } else if (action === "delete-q") {
+                if (!window.confirm("Delete this question?")) return;
+                const resp = await SmartCampusApp.apiFetch(`/api/challenges/questions/${id}`, { method: "DELETE" });
+                if (!resp.ok) {
+                    SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to delete question."));
+                    return;
+                }
+                await loadCuratorWorkspace();
+                SmartCampusApp.showAlert("statusAlert", "success", "Question deleted.");
+            }
+        });
+    }
+
+    async function init() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        const isStudent = currentUser.role === "STUDENT";
+        SmartCampusApp.renderShell({
+            activePage: "challenges",
+            title: "Gamified Learning & Skill Challenges",
+            subtitle: isStudent
+                ? "Practice quizzes and expected-output coding exercises linked to your placement skill gaps."
+                : "Create and manage skill challenges, quizzes, and coding exercises.",
+            breadcrumb: "Skill Challenge Center",
+            user: currentUser
+        });
+
+        if (isStudent) {
+            document.getElementById("studentChallengeWorkspace").classList.remove("hidden");
+            bindStudentEvents();
+            await loadStudentChallengeWorkspace();
+        } else {
+            document.getElementById("challengeHeroTitle").textContent = "Challenge & Question Bank Manager";
+            document.getElementById("challengeHeroDesc").textContent = "Author MCQ quizzes and answer-based coding challenges to reinforce placement preparation.";
+            document.getElementById("curatorChallengeWorkspace").classList.remove("hidden");
+            bindCuratorEvents();
+            await loadCuratorWorkspace();
+        }
+    }
+
+    init().catch(err => SmartCampusApp.showAlert("statusAlert", "error", err.message || "Failed to load Challenge Center."));
+</script>
+</body>
+</html>

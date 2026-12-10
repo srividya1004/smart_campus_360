@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="pageAlert" class="alert hidden" role="status" aria-live="polite"></div>
+
+            <div id="accessNotice" class="panel hidden">
+                <div class="table-state">
+                    <div class="table-state-icon" aria-hidden="true">!</div>
+                    <h3>Access Restricted</h3>
+                    <p>Placement Management is available only to Administrators and Students.</p>
+                    <a href="/index.html" class="btn btn-sm">Return to Dashboard</a>
+                </div>
+            </div>
+
+            <div id="unlinkedProfilePanel" class="panel hidden">
+                <div class="table-state">
+                    <div class="table-state-icon" aria-hidden="true">!</div>
+                    <h3>Student Academic Profile Not Linked</h3>
+                    <p id="unlinkedProfileText">Your account is not linked to a student academic profile yet, so eligible drives and applications cannot be loaded.</p>
+                    <a href="/index.html" class="btn btn-sm">Return to Dashboard</a>
+                </div>
+            </div>
+
+            <div id="placementsContent" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="placementsKicker">Campus Placement Cell</span>
+                        </div>
+                        <h1 id="placementsHeroTitle">Placement Drives &amp; Applications</h1>
+                        <p id="placementsHeroDesc">Coordinate recruiter partnerships, track eligibility criteria, and manage student placement applications.</p>
+                    </div>
+                    <div class="hero-actions" id="placementsHeroActions">
+                        <a href="/placement-gap.html" class="btn btn-light">Gap Analyzer &amp; Prep &rarr;</a>
+                        <a href="/index.html" class="btn btn-ghost-light">Dashboard</a>
+                    </div>
+                </section>
+
+                <section class="stats-grid" id="placementStatsGrid"></section>
+
+                <!-- ADMIN WORKSPACE -->
+                <div id="adminWorkspace" class="hidden">
+                    <div class="cards-grid" style="margin-bottom: 22px;">
+                        <section class="panel" style="margin-bottom: 0;">
+                            <div class="panel-header">
+                                <div>
+                                    <h2 id="companyFormTitle">Add Partner Company</h2>
+                                    <p>Register recruiters and corporate hiring partners.</p>
+                                </div>
+                                <span class="semester-pill">Admin</span>
+                            </div>
+                            <form id="companyForm" novalidate>
+                                <input type="hidden" id="companyId">
+                                <div class="form-grid" style="grid-template-columns: 1fr;">
+                                    <div class="field">
+                                        <label for="companyName">Company Name</label>
+                                        <input type="text" id="companyName" required maxlength="150" placeholder="e.g. Vertex Systems">
+                                    </div>
+                                    <div class="field">
+                                        <label for="companyLocation">Location</label>
+                                        <input type="text" id="companyLocation" required maxlength="120" placeholder="e.g. Bengaluru, India">
+                                    </div>
+                                    <div class="field">
+                                        <label for="companyWebsite">Website <span class="field-hint">(Optional)</span></label>
+                                        <input type="url" id="companyWebsite" maxlength="250" placeholder="https://company.example.com">
+                                    </div>
+                                    <div class="field">
+                                        <label for="companyDescription">Description <span class="field-hint">(Optional)</span></label>
+                                        <textarea id="companyDescription" rows="3" maxlength="1000" placeholder="Hiring domain and overview"></textarea>
+                                    </div>
+                                </div>
+                                <div class="actions">
+                                    <button type="submit" id="saveCompanyBtn">Save Company</button>
+                                    <button type="button" class="btn btn-secondary" id="resetCompanyBtn">Reset</button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <section class="panel" style="margin-bottom: 0;">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Partner Companies</h2>
+                                    <p>Manage company profiles linked to campus drives.</p>
+                                </div>
+                                <span class="semester-pill" id="companyCountBadge">0 Companies</span>
+                            </div>
+                            <div class="table-wrap" style="margin-top: 14px;">
+                                <table>
+                                    <thead>
+                                    <tr>
+                                        <th>Company</th>
+                                        <th>Location</th>
+                                        <th>Website</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="companiesTableBody"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="cards-grid" style="margin-bottom: 22px;">
+                        <section class="panel" style="margin-bottom: 0;">
+                            <div class="panel-header">
+                                <div>
+                                    <h2 id="driveFormTitle">Create Placement Drive</h2>
+                                    <p>Define job role, CGPA cutoff, department, and deadline.</p>
+                                </div>
+                            </div>
+                            <form id="driveForm" novalidate>
+                                <input type="hidden" id="driveId">
+                                <div class="form-grid">
+                                    <div class="field" style="grid-column: 1 / -1;">
+                                        <label for="driveCompanyId">Company</label>
+                                        <select id="driveCompanyId" required></select>
+                                    </div>
+                                    <div class="field" style="grid-column: 1 / -1;">
+                                        <label for="jobRole">Job Role</label>
+                                        <input type="text" id="jobRole" required maxlength="150" placeholder="e.g. Software Engineer">
+                                    </div>
+                                    <div class="field">
+                                        <label for="eligibleDepartment">Eligible Department</label>
+                                        <input type="text" id="eligibleDepartment" required maxlength="100" placeholder="CSE or ALL">
+                                    </div>
+                                    <div class="field">
+                                        <label for="eligibleSemester">Min Semester</label>
+                                        <input type="number" id="eligibleSemester" required min="1" max="12" value="6">
+                                    </div>
+                                    <div class="field">
+                                        <label for="minimumCgpa">Minimum CGPA</label>
+                                        <input type="number" id="minimumCgpa" required min="0" max="10" step="0.01" value="7.0">
+                                    </div>
+                                    <div class="field">
+                                        <label for="driveStatus">Drive Status</label>
+                                        <select id="driveStatus" required>
+                                            <option value="OPEN">OPEN</option>
+                                            <option value="CLOSED">CLOSED</option>
+                                            <option value="COMPLETED">COMPLETED</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="applicationDeadline">Application Deadline</label>
+                                        <input type="date" id="applicationDeadline" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="driveDate">Drive Date</label>
+                                        <input type="date" id="driveDate" required>
+                                    </div>
+                                    <div class="field" style="grid-column: 1 / -1;">
+                                        <label for="eligibilityCriteria">Eligibility Criteria</label>
+                                        <textarea id="eligibilityCriteria" rows="2" required maxlength="500" placeholder="No active backlogs; strong core fundamentals"></textarea>
+                                    </div>
+                                </div>
+                                <div class="actions">
+                                    <button type="submit" id="saveDriveBtn">Save Drive</button>
+                                    <button type="button" class="btn btn-secondary" id="resetDriveBtn">Reset</button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <section class="panel" style="margin-bottom: 0;">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Placement Drives</h2>
+                                    <p>Active and scheduled campus recruitment drives.</p>
+                                </div>
+                                <span class="semester-pill" id="adminDriveCountBadge">0 Drives</span>
+                            </div>
+                            <div class="table-wrap" style="margin-top: 14px;">
+                                <table>
+                                    <thead>
+                                    <tr>
+                                        <th>Company &amp; Role</th>
+                                        <th>Eligibility</th>
+                                        <th>Dates</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="adminDrivesTableBody"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Student Applications</h2>
+                                <p style="font-size: 0.85rem; color: var(--sc-muted);">Review candidates and update shortlisting or selection status.</p>
+                            </div>
+                            <div class="table-actions">
+                                <select id="adminDriveFilter" aria-label="Filter applications by drive" style="min-width: 220px;">
+                                    <option value="">All Placement Drives</option>
+                                </select>
+                                <span class="semester-pill" id="adminAppCountBadge">0 Applications</span>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Department / Sem</th>
+                                    <th>Drive</th>
+                                    <th>CGPA</th>
+                                    <th>Applied Date</th>
+                                    <th>Status</th>
+                                    <th>Update Status</th>
+                                </tr>
+                                </thead>
+                                <tbody id="adminApplicationsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- STUDENT WORKSPACE -->
+                <div id="studentWorkspace" class="hidden">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Eligible Open Drives</h2>
+                                <p>Drives matching your department, semester, and active deadline.</p>
+                            </div>
+                            <span class="semester-pill" id="studentDriveCountBadge">0 Drives</span>
+                        </div>
+                        <div class="table-wrap" style="margin-top: 14px;">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Company &amp; Role</th>
+                                    <th>Criteria</th>
+                                    <th>Min CGPA</th>
+                                    <th>Deadline / Drive</th>
+                                    <th>Your CGPA &amp; Apply</th>
+                                </tr>
+                                </thead>
+                                <tbody id="studentDrivesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>My Placement Applications</h2>
+                                <p>Track real-time application progress across campus drives.</p>
+                            </div>
+                            <span class="semester-pill" id="studentAppCountBadge">0 Applications</span>
+                        </div>
+                        <div class="table-wrap" style="margin-top: 14px;">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Company</th>
+                                    <th>Job Role</th>
+                                    <th>Applied Date</th>
+                                    <th>Drive Date</th>
+                                    <th>CGPA</th>
+                                    <th>Status</th>
+                                </tr>
+                                </thead>
+                                <tbody id="studentApplicationsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Placement Management Module</span>
+            <span>Session &amp; Role-Protected</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    (function () {
+        let currentUser = null;
+        let companies = [];
+        let drives = [];
+        let applications = [];
+
+        function getDriveStatusBadge(status) {
+            if (status === "OPEN") {
+                return '<span class="status-chip active">OPEN</span>';
+            }
+            if (status === "COMPLETED") {
+                return '<span class="status-chip readonly">COMPLETED</span>';
+            }
+            return '<span class="status-chip restricted">CLOSED</span>';
+        }
+
+        function getAppStatusBadge(status) {
+            if (status === "SELECTED") {
+                return '<span class="status-chip active">SELECTED</span>';
+            }
+            if (status === "SHORTLISTED") {
+                return '<span class="status-chip readonly">SHORTLISTED</span>';
+            }
+            if (status === "REJECTED") {
+                return '<span class="status-chip" style="background:#fde8eb;color:#b42336;">REJECTED</span>';
+            }
+            return '<span class="status-chip restricted">APPLIED</span>';
+        }
+
+        function buildStatCard(label, value, meta, iconName) {
+            return `
+                <article class="stats-card">
+                    <div>
+                        <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                        <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                        <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                    </div>
+                    <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[iconName] || SmartCampusApp.ICONS.placement}</div>
+                </article>
+            `;
+        }
+
+        function renderStats() {
+            const grid = document.getElementById("placementStatsGrid");
+            if (!grid) {
+                return;
+            }
+            if (currentUser.role === "ADMIN") {
+                const openDrives = drives.filter(d => d.status === "OPEN").length;
+                const selectedCount = applications.filter(a => a.status === "SELECTED").length;
+                grid.innerHTML = [
+                    buildStatCard("Partner Companies", String(companies.length), "Registered hiring partners", "building"),
+                    buildStatCard("Open Drives", String(openDrives), `${drives.length} total drives configured`, "placement"),
+                    buildStatCard("Total Applications", String(applications.length), "Submitted across all drives", "layers"),
+                    buildStatCard("Selected Offers", String(selectedCount), "Candidates marked selected", "check")
+                ].join("");
+            } else {
+                const eligibleOpen = drives.length;
+                const shortlistedOrSelected = applications.filter(a =>
+                    a.status === "SHORTLISTED" || a.status === "SELECTED"
+                ).length;
+                grid.innerHTML = [
+                    buildStatCard("Eligible Open Drives", String(eligibleOpen), "Matching your profile & deadline", "placement"),
+                    buildStatCard("My Applications", String(applications.length), "Submitted placement applications", "layers"),
+                    buildStatCard("Shortlisted / Selected", String(shortlistedOrSelected), "Positive hiring progress", "check")
+                ].join("");
+            }
+        }
+
+        function populateCompanySelects() {
+            const select = document.getElementById("driveCompanyId");
+            if (!select) {
+                return;
+            }
+            if (!companies.length) {
+                select.innerHTML = '<option value="">Add a partner company first</option>';
+                return;
+            }
+            const current = select.value;
+            select.innerHTML = '<option value="">Select company</option>' + companies.map(c =>
+                `<option value="${c.id}">${SmartCampusApp.escapeHtml(c.companyName)} (${SmartCampusApp.escapeHtml(c.location)})</option>`
+            ).join("");
+            if (current) {
+                select.value = current;
+            }
+        }
+
+        function populateDriveFilter() {
+            const filter = document.getElementById("adminDriveFilter");
+            if (!filter) {
+                return;
+            }
+            const current = filter.value;
+            filter.innerHTML = '<option value="">All Placement Drives</option>' + drives.map(d =>
+                `<option value="${d.id}">${SmartCampusApp.escapeHtml(d.companyName)} - ${SmartCampusApp.escapeHtml(d.jobRole)}</option>`
+            ).join("");
+            if (current) {
+                filter.value = current;
+            }
+        }
+
+        function renderCompanies() {
+            const tbody = document.getElementById("companiesTableBody");
+            const badge = document.getElementById("companyCountBadge");
+            badge.textContent = companies.length + (companies.length === 1 ? " Company" : " Companies");
+            if (!companies.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.building}</div>
+                                <h3>No partner companies yet</h3>
+                                <p>Add a company using the form to schedule placement drives.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            tbody.innerHTML = companies.map(c => {
+                const safeWebsite = SmartCampusApp.normalizeExternalUrl(c.website);
+                const siteHtml = safeWebsite
+                    ? `<a href="${SmartCampusApp.escapeHtml(safeWebsite)}" target="_blank" rel="noopener noreferrer">${SmartCampusApp.escapeHtml(c.website)}</a>`
+                    : `<span style="color:var(--sc-muted);">Not provided</span>`;
+                return `
+                    <tr>
+                        <td>
+                            <strong>${SmartCampusApp.escapeHtml(c.companyName)}</strong>
+                            ${c.description ? `<div style="font-size:0.82rem;color:var(--sc-muted);margin-top:2px;">${SmartCampusApp.escapeHtml(c.description)}</div>` : ""}
+                        </td>
+                        <td>${SmartCampusApp.escapeHtml(c.location)}</td>
+                        <td>${siteHtml}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button type="button" class="btn btn-outline btn-sm" data-action="edit-company" data-id="${c.id}">Edit</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-action="delete-company" data-id="${c.id}">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join("");
+        }
+
+        function renderAdminDrives() {
+            const tbody = document.getElementById("adminDrivesTableBody");
+            const badge = document.getElementById("adminDriveCountBadge");
+            badge.textContent = drives.length + (drives.length === 1 ? " Drive" : " Drives");
+            if (!drives.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.placement}</div>
+                                <h3>No placement drives created</h3>
+                                <p>Create a placement drive to open student applications.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            tbody.innerHTML = drives.map(d => `
+                <tr>
+                    <td>
+                        <strong>${SmartCampusApp.escapeHtml(d.companyName)}</strong>
+                        <div style="font-size:0.84rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(d.jobRole)}</div>
+                    </td>
+                    <td>
+                        <div>${SmartCampusApp.escapeHtml(d.eligibleDepartment)} &bull; Sem &ge; ${SmartCampusApp.escapeHtml(d.eligibleSemester)} &bull; CGPA &ge; ${SmartCampusApp.escapeHtml(d.minimumCgpa)}</div>
+                        <div style="font-size:0.8rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(d.eligibilityCriteria)}</div>
+                    </td>
+                    <td>
+                        <div>Deadline: ${SmartCampusApp.escapeHtml(d.applicationDeadline)}</div>
+                        <div style="font-size:0.82rem;color:var(--sc-muted);">Drive: ${SmartCampusApp.escapeHtml(d.driveDate)}</div>
+                    </td>
+                    <td>${getDriveStatusBadge(d.status)}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-action="edit-drive" data-id="${d.id}">Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete-drive" data-id="${d.id}">Delete</button>
+                        </div>
+                    </td>
+                </tr>`
+            ).join("");
+        }
+
+        function renderAdminApplications() {
+            const tbody = document.getElementById("adminApplicationsTableBody");
+            const badge = document.getElementById("adminAppCountBadge");
+            badge.textContent = applications.length + (applications.length === 1 ? " Application" : " Applications");
+            if (!applications.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.layers}</div>
+                                <h3>No applications found</h3>
+                                <p>Student applications will appear here once submitted.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            const statuses = ["APPLIED", "SHORTLISTED", "SELECTED", "REJECTED"];
+            tbody.innerHTML = applications.map(a => {
+                const optionsHtml = statuses.map(st =>
+                    `<option value="${st}"${a.status === st ? " selected" : ""}>${st}</option>`
+                ).join("");
+                return `
+                    <tr>
+                        <td>
+                            <strong>${SmartCampusApp.escapeHtml(a.studentName)}</strong>
+                            <div style="font-size:0.82rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(a.studentRollNumber)}</div>
+                        </td>
+                        <td>${SmartCampusApp.escapeHtml(a.studentDepartment)} (Sem ${SmartCampusApp.escapeHtml(a.studentSemester)})</td>
+                        <td>
+                            <strong>${SmartCampusApp.escapeHtml(a.companyName)}</strong>
+                            <div style="font-size:0.82rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(a.jobRole)}</div>
+                        </td>
+                        <td>${a.cgpa !== null && a.cgpa !== undefined ? SmartCampusApp.escapeHtml(Number(a.cgpa).toFixed(2)) : "-"}</td>
+                        <td>${SmartCampusApp.escapeHtml(a.applicationDate)}</td>
+                        <td>${getAppStatusBadge(a.status)}</td>
+                        <td>
+                            <div class="table-actions">
+                                <select data-status-select="${a.id}" aria-label="Application status">${optionsHtml}</select>
+                                <button type="button" class="btn btn-sm" data-action="update-app-status" data-id="${a.id}">Update</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-action="delete-app" data-id="${a.id}">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join("");
+        }
+
+        function renderStudentDrives() {
+            const tbody = document.getElementById("studentDrivesTableBody");
+            const badge = document.getElementById("studentDriveCountBadge");
+            badge.textContent = drives.length + (drives.length === 1 ? " Drive" : " Drives");
+            if (!drives.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.placement}</div>
+                                <h3>No eligible open placement drives right now</h3>
+                                <p>Open placement drives matching your department, semester, and active deadline will appear here once published.</p>
+                                <a href="/placement-gap.html" class="btn btn-outline btn-sm">Prepare with Gap Analyzer</a>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            tbody.innerHTML = drives.map(d => {
+                const applyCell = d.alreadyApplied
+                    ? '<span class="status-chip active">Already Applied</span>'
+                    : `<div class="table-actions">
+                            <input type="number" min="0" max="10" step="0.01" placeholder="CGPA (0-10)" data-cgpa-input="${d.id}" style="width:125px;padding:7px 10px;" aria-label="CGPA">
+                            <button type="button" class="btn btn-sm" data-action="apply-drive" data-id="${d.id}">Apply Now</button>
+                       </div>`;
+                return `
+                    <tr>
+                        <td>
+                            <strong>${SmartCampusApp.escapeHtml(d.companyName)}</strong>
+                            <div style="font-size:0.82rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(d.jobRole)}${d.companyLocation ? " &bull; " + SmartCampusApp.escapeHtml(d.companyLocation) : ""}</div>
+                        </td>
+                        <td>
+                            <div>${SmartCampusApp.escapeHtml(d.eligibilityCriteria)}</div>
+                            <div style="font-size:0.8rem;color:var(--sc-muted);">Dept: ${SmartCampusApp.escapeHtml(d.eligibleDepartment)} &bull; Sem &ge; ${SmartCampusApp.escapeHtml(d.eligibleSemester)}</div>
+                        </td>
+                        <td><strong>${SmartCampusApp.escapeHtml(d.minimumCgpa)}</strong></td>
+                        <td>
+                            <div>Deadline: ${SmartCampusApp.escapeHtml(d.applicationDeadline)}</div>
+                            <div style="font-size:0.82rem;color:var(--sc-muted);">Drive: ${SmartCampusApp.escapeHtml(d.driveDate)}</div>
+                        </td>
+                        <td>${applyCell}</td>
+                    </tr>`;
+            }).join("");
+        }
+
+        function renderStudentApplications() {
+            const tbody = document.getElementById("studentApplicationsTableBody");
+            const badge = document.getElementById("studentAppCountBadge");
+            badge.textContent = applications.length + (applications.length === 1 ? " Application" : " Applications");
+            if (!applications.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="table-state">
+                                <div class="table-state-icon">${SmartCampusApp.ICONS.layers}</div>
+                                <h3>No placement applications submitted yet</h3>
+                                <p>When you apply to an eligible open drive above, your real-time application status will appear here.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            tbody.innerHTML = applications.map(a => `
+                <tr>
+                    <td><strong>${SmartCampusApp.escapeHtml(a.companyName)}</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(a.jobRole)}</td>
+                    <td>${SmartCampusApp.escapeHtml(a.applicationDate)}</td>
+                    <td>${SmartCampusApp.escapeHtml(a.driveDate)}</td>
+                    <td>${a.cgpa !== null && a.cgpa !== undefined ? SmartCampusApp.escapeHtml(Number(a.cgpa).toFixed(2)) : "-"}</td>
+                    <td>${getAppStatusBadge(a.status)}</td>
+                </tr>`
+            ).join("");
+        }
+
+        function resetCompanyForm() {
+            document.getElementById("companyForm").reset();
+            document.getElementById("companyId").value = "";
+            document.getElementById("companyFormTitle").textContent = "Add Partner Company";
+            document.getElementById("saveCompanyBtn").textContent = "Save Company";
+        }
+
+        function resetDriveForm() {
+            document.getElementById("driveForm").reset();
+            document.getElementById("driveId").value = "";
+            document.getElementById("eligibleSemester").value = "6";
+            document.getElementById("minimumCgpa").value = "7.0";
+            document.getElementById("driveStatus").value = "OPEN";
+            document.getElementById("driveFormTitle").textContent = "Create Placement Drive";
+            document.getElementById("saveDriveBtn").textContent = "Save Drive";
+        }
+
+        async function fetchJsonArray(url, fallbackError) {
+            const resp = await SmartCampusApp.apiFetch(url);
+            if (resp.status === 401) {
+                window.location.href = "/login.html";
+                return { redirected: true };
+            }
+            if (!resp.ok) {
+                const message = await SmartCampusApp.extractErrorMessage(resp, fallbackError);
+                return { errorStatus: resp.status, errorMessage: message };
+            }
+            const data = await resp.json();
+            return { data: Array.isArray(data) ? data : [] };
+        }
+
+        async function loadAdminData() {
+            const driveFilterId = document.getElementById("adminDriveFilter").value;
+            const appUrl = driveFilterId
+                ? "/api/placements/applications?driveId=" + encodeURIComponent(driveFilterId)
+                : "/api/placements/applications";
+            const results = await Promise.all([
+                fetchJsonArray("/api/placements/companies", "Unable to load companies."),
+                fetchJsonArray("/api/placements/drives", "Unable to load placement drives."),
+                fetchJsonArray(appUrl, "Unable to load placement applications.")
+            ]);
+            if (results.some(r => r.redirected)) {
+                return;
+            }
+            const failed = results.find(r => r.errorMessage);
+            if (failed) {
+                SmartCampusApp.showAlert("pageAlert", "error", failed.errorMessage);
+                return;
+            }
+            companies = results[0].data;
+            drives = results[1].data;
+            applications = results[2].data;
+            populateCompanySelects();
+            populateDriveFilter();
+            renderCompanies();
+            renderAdminDrives();
+            renderAdminApplications();
+            renderStats();
+        }
+
+        async function loadStudentData() {
+            document.getElementById("unlinkedProfilePanel").classList.add("hidden");
+            const results = await Promise.all([
+                fetchJsonArray("/api/placements/drives", "Unable to load placement drives."),
+                fetchJsonArray("/api/placements/applications", "Unable to load placement applications.")
+            ]);
+            if (results.some(r => r.redirected)) {
+                return;
+            }
+            const failed = results.find(r => r.errorMessage);
+            if (failed) {
+                SmartCampusApp.showAlert("pageAlert", "error", failed.errorMessage);
+                if (failed.errorStatus === 404) {
+                    document.getElementById("placementsContent").classList.add("hidden");
+                    document.getElementById("unlinkedProfileText").textContent = failed.errorMessage;
+                    document.getElementById("unlinkedProfilePanel").classList.remove("hidden");
+                }
+                return;
+            }
+            drives = results[0].data;
+            applications = results[1].data;
+            document.getElementById("placementsContent").classList.remove("hidden");
+            document.getElementById("studentWorkspace").classList.remove("hidden");
+            renderStudentDrives();
+            renderStudentApplications();
+            renderStats();
+        }
+
+        function bindAdminEvents() {
+            document.getElementById("resetCompanyBtn").addEventListener("click", resetCompanyForm);
+            document.getElementById("resetDriveBtn").addEventListener("click", resetDriveForm);
+            document.getElementById("adminDriveFilter").addEventListener("change", function () {
+                loadAdminData().catch(err => {
+                    SmartCampusApp.showAlert("pageAlert", "error", err.message || "Failed to filter applications.");
+                });
+            });
+
+            document.getElementById("companyForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                SmartCampusApp.hideAlert("pageAlert");
+                const id = document.getElementById("companyId").value;
+                const payload = {
+                    companyName: document.getElementById("companyName").value.trim(),
+                    location: document.getElementById("companyLocation").value.trim(),
+                    website: document.getElementById("companyWebsite").value.trim() || null,
+                    description: document.getElementById("companyDescription").value.trim() || null
+                };
+                try {
+                    const url = id ? ("/api/placements/companies/" + id) : "/api/placements/companies";
+                    const method = id ? "PUT" : "POST";
+                    const resp = await SmartCampusApp.apiFetch(url, {
+                        method: method,
+                        body: JSON.stringify(payload)
+                    });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to save company.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    resetCompanyForm();
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", id ? "Company updated successfully." : "Company added successfully.");
+                } catch (err) {
+                    SmartCampusApp.showAlert("pageAlert", "error", "Failed to save company.");
+                }
+            });
+
+            document.getElementById("driveForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                SmartCampusApp.hideAlert("pageAlert");
+                const id = document.getElementById("driveId").value;
+                const companyIdValue = document.getElementById("driveCompanyId").value;
+                const payload = {
+                    companyId: companyIdValue ? Number(companyIdValue) : null,
+                    jobRole: document.getElementById("jobRole").value.trim(),
+                    eligibleDepartment: document.getElementById("eligibleDepartment").value.trim(),
+                    eligibleSemester: Number(document.getElementById("eligibleSemester").value),
+                    minimumCgpa: Number(document.getElementById("minimumCgpa").value),
+                    applicationDeadline: document.getElementById("applicationDeadline").value,
+                    driveDate: document.getElementById("driveDate").value,
+                    status: document.getElementById("driveStatus").value,
+                    eligibilityCriteria: document.getElementById("eligibilityCriteria").value.trim()
+                };
+                try {
+                    const url = id ? ("/api/placements/drives/" + id) : "/api/placements/drives";
+                    const method = id ? "PUT" : "POST";
+                    const resp = await SmartCampusApp.apiFetch(url, {
+                        method: method,
+                        body: JSON.stringify(payload)
+                    });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to save placement drive.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    resetDriveForm();
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", id ? "Placement drive updated successfully." : "Placement drive created successfully.");
+                } catch (err) {
+                    SmartCampusApp.showAlert("pageAlert", "error", "Failed to save placement drive.");
+                }
+            });
+
+            document.getElementById("companiesTableBody").addEventListener("click", async function (event) {
+                const btn = event.target.closest("button[data-action]");
+                if (!btn) {
+                    return;
+                }
+                const id = Number(btn.getAttribute("data-id"));
+                const action = btn.getAttribute("data-action");
+                if (action === "edit-company") {
+                    const c = companies.find(item => item.id === id);
+                    if (!c) {
+                        return;
+                    }
+                    document.getElementById("companyId").value = c.id;
+                    document.getElementById("companyName").value = c.companyName || "";
+                    document.getElementById("companyLocation").value = c.location || "";
+                    document.getElementById("companyWebsite").value = c.website || "";
+                    document.getElementById("companyDescription").value = c.description || "";
+                    document.getElementById("companyFormTitle").textContent = "Edit Partner Company";
+                    document.getElementById("saveCompanyBtn").textContent = "Update Company";
+                } else if (action === "delete-company") {
+                    if (!window.confirm("Delete this partner company?")) {
+                        return;
+                    }
+                    const resp = await SmartCampusApp.apiFetch("/api/placements/companies/" + id, { method: "DELETE" });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to delete company.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Company deleted successfully.");
+                }
+            });
+
+            document.getElementById("adminDrivesTableBody").addEventListener("click", async function (event) {
+                const btn = event.target.closest("button[data-action]");
+                if (!btn) {
+                    return;
+                }
+                const id = Number(btn.getAttribute("data-id"));
+                const action = btn.getAttribute("data-action");
+                if (action === "edit-drive") {
+                    const d = drives.find(item => item.id === id);
+                    if (!d) {
+                        return;
+                    }
+                    document.getElementById("driveId").value = d.id;
+                    document.getElementById("driveCompanyId").value = String(d.companyId);
+                    document.getElementById("jobRole").value = d.jobRole || "";
+                    document.getElementById("eligibleDepartment").value = d.eligibleDepartment || "";
+                    document.getElementById("eligibleSemester").value = d.eligibleSemester;
+                    document.getElementById("minimumCgpa").value = d.minimumCgpa;
+                    document.getElementById("applicationDeadline").value = d.applicationDeadline || "";
+                    document.getElementById("driveDate").value = d.driveDate || "";
+                    document.getElementById("driveStatus").value = d.status || "OPEN";
+                    document.getElementById("eligibilityCriteria").value = d.eligibilityCriteria || "";
+                    document.getElementById("driveFormTitle").textContent = "Edit Placement Drive";
+                    document.getElementById("saveDriveBtn").textContent = "Update Drive";
+                } else if (action === "delete-drive") {
+                    if (!window.confirm("Delete this placement drive?")) {
+                        return;
+                    }
+                    const resp = await SmartCampusApp.apiFetch("/api/placements/drives/" + id, { method: "DELETE" });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to delete drive.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Placement drive deleted.");
+                }
+            });
+
+            document.getElementById("adminApplicationsTableBody").addEventListener("click", async function (event) {
+                const btn = event.target.closest("button[data-action]");
+                if (!btn) {
+                    return;
+                }
+                const id = Number(btn.getAttribute("data-id"));
+                const action = btn.getAttribute("data-action");
+                if (action === "update-app-status") {
+                    const select = document.querySelector('select[data-status-select="' + id + '"]');
+                    const status = select ? select.value : "";
+                    const resp = await SmartCampusApp.apiFetch("/api/placements/applications/" + id + "/status", {
+                        method: "PATCH",
+                        body: JSON.stringify({ status: status })
+                    });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Failed to update application status.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Application status updated to " + status + ".");
+                } else if (action === "delete-app") {
+                    if (!window.confirm("Delete this application record?")) {
+                        return;
+                    }
+                    const resp = await SmartCampusApp.apiFetch("/api/placements/applications/" + id, { method: "DELETE" });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Failed to delete application.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadAdminData();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Application removed.");
+                }
+            });
+        }
+
+        function bindStudentEvents() {
+            document.getElementById("studentDrivesTableBody").addEventListener("click", async function (event) {
+                const btn = event.target.closest("button[data-action='apply-drive']");
+                if (!btn) {
+                    return;
+                }
+                SmartCampusApp.hideAlert("pageAlert");
+                const driveId = Number(btn.getAttribute("data-id"));
+                const input = document.querySelector('input[data-cgpa-input="' + driveId + '"]');
+                const cgpaRaw = input ? input.value.trim() : "";
+                const payload = {
+                    driveId: driveId,
+                    cgpa: cgpaRaw !== "" ? Number(cgpaRaw) : null
+                };
+                try {
+                    const resp = await SmartCampusApp.apiFetch("/api/placements/applications", {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    if (!resp.ok) {
+                        const msg = await SmartCampusApp.extractErrorMessage(resp, "Unable to submit application.");
+                        SmartCampusApp.showAlert("pageAlert", "error", msg);
+                        return;
+                    }
+                    await loadStudentData();
+                    SmartCampusApp.showAlert("pageAlert", "success", "Application submitted successfully.");
+                } catch (err) {
+                    SmartCampusApp.showAlert("pageAlert", "error", "Unable to submit application.");
+                }
+            });
+        }
+
+        async function init() {
+            currentUser = await SmartCampusApp.fetchCurrentUser(true);
+            if (!currentUser) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            const subtitle = currentUser.role === "ADMIN"
+                ? "Manage recruiting partners, placement drives, and student application statuses."
+                : "Discover eligible open drives and monitor your campus placement applications.";
+
+            SmartCampusApp.renderShell({
+                activePage: "placements",
+                title: "Placement Management",
+                subtitle: subtitle,
+                breadcrumb: "Modules / Placement Management",
+                user: currentUser
+            });
+
+            if (currentUser.role !== "ADMIN" && currentUser.role !== "STUDENT") {
+                document.getElementById("accessNotice").classList.remove("hidden");
+                return;
+            }
+
+            await SmartCampusApp.ensureCsrfToken();
+
+            if (currentUser.role === "ADMIN") {
+                document.getElementById("placementsContent").classList.remove("hidden");
+                document.getElementById("adminWorkspace").classList.remove("hidden");
+                bindAdminEvents();
+                await loadAdminData();
+            } else {
+                document.getElementById("placementsHeroTitle").textContent = "Eligible Drives & My Applications";
+                document.getElementById("placementsHeroDesc").textContent = "Browse open placement drives matching your department and semester, submit applications with CGPA validation, and track outcomes.";
+                bindStudentEvents();
+                await loadStudentData();
+            }
+        }
+
+        init().catch(err => {
+            SmartCampusApp.showAlert("pageAlert", "error", err.message || "Failed to load placement module.");
+        });
+    })();
+</script>
+</body>
+</html>

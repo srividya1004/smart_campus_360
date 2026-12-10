@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examinations &amp; Results | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="examWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="workspaceBadge">Examination Management</span>
+                        </div>
+                        <h1 id="heroTitle">Examinations &amp; Results</h1>
+                        <p id="workspaceSubtitle">Schedule examinations, enter student marks, and track calculated PASS/FAIL results.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <button type="button" id="addExamBtn" class="btn btn-light hidden" onclick="showExamForm()">
+                            + Schedule Exam
+                        </button>
+                        <button type="button" id="enterMarksBtn" class="btn btn-ghost-light hidden" onclick="showMarksForm()">
+                            + Enter Marks
+                        </button>
+                    </div>
+                </section>
+
+                <div class="stats-grid" id="examStats"></div>
+
+                <!-- Admin Examination Form -->
+                <section class="panel form-panel-animate hidden" id="examFormPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="examFormTitle">Schedule Examination</h2>
+                            <p id="examFormSubtitle">Configure subject, schedule window, maximum marks, and passing threshold.</p>
+                        </div>
+                    </div>
+
+                    <form id="examForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="examName">Exam Name</label>
+                                <input id="examName" placeholder="e.g. Mid-Semester Exam" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examSubject">Subject</label>
+                                <input id="examSubject" placeholder="e.g. Database Systems" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examDepartment">Department</label>
+                                <input id="examDepartment" placeholder="e.g. Computer Science" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examSemester">Semester</label>
+                                <input id="examSemester" type="number" min="1" max="12" placeholder="1 - 12" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examDate">Exam Date</label>
+                                <input id="examDate" type="date" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examStartTime">Start Time</label>
+                                <input id="examStartTime" type="time" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="examEndTime">End Time</label>
+                                <input id="examEndTime" type="time" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="maximumMarks">Maximum Marks</label>
+                                <input id="maximumMarks" type="number" min="1" max="1000" value="100" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="passingMarks">Passing Marks</label>
+                                <input id="passingMarks" type="number" min="0" max="1000" value="40" required>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" id="saveExamBtn">Save Examination</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideExamForm()">Cancel</button>
+                        </div>
+
+                        <div id="examMessage" class="alert alert-error hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+                    </form>
+                </section>
+
+                <!-- Admin / Faculty Marks Entry Form -->
+                <section class="panel form-panel-animate hidden" id="marksFormPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="marksFormTitle">Enter Student Marks</h2>
+                            <p id="marksFormSubtitle">Percentage and PASS/FAIL status are calculated automatically from exam passing marks.</p>
+                        </div>
+                    </div>
+
+                    <form id="marksForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="resultExamId">Examination</label>
+                                <select id="resultExamId" required onchange="updateExamMarksHint()"></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="resultStudentId">Student</label>
+                                <select id="resultStudentId" required></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="marksObtained">Marks Obtained <span class="field-hint" id="marksBoundHint"></span></label>
+                                <input id="marksObtained" type="number" step="0.01" min="0" placeholder="Enter score" required>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" id="saveMarksBtn">Save Marks</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideMarksForm()">Cancel</button>
+                        </div>
+
+                        <div id="marksMessage" class="alert alert-error hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+                    </form>
+                </section>
+
+                <!-- Examinations List -->
+                <section class="panel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 id="examsListTitle">Scheduled Examinations</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Upcoming and scheduled examinations visible to your role.</p>
+                        </div>
+                        <div class="search-box">
+                            <span class="search-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </span>
+                            <input id="examSearch" placeholder="Search exams by name, subject or department..." oninput="renderExams()">
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Exam ID</th>
+                                <th>Exam Name</th>
+                                <th>Subject</th>
+                                <th>Department</th>
+                                <th>Semester</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Max / Pass Marks</th>
+                                <th id="examActionsHeader">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="examTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Results Table -->
+                <section class="panel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 id="resultsTitle">Examination Results</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Filter results by examination or search student/subject.</p>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <div class="search-box" style="min-width: 210px;">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input id="resultSearch" placeholder="Search student, exam or subject..." oninput="renderResults()">
+                            </div>
+                            <select id="filterExamId" style="width: auto;" onchange="renderResults()" aria-label="Filter by examination">
+                                <option value="">All Examinations</option>
+                            </select>
+                            <select id="filterResultStatus" style="width: auto;" onchange="renderResults()" aria-label="Filter by result status">
+                                <option value="">All Outcomes</option>
+                                <option value="PASS">PASS</option>
+                                <option value="FAIL">FAIL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Result ID</th>
+                                <th>Exam &amp; Subject</th>
+                                <th>Student</th>
+                                <th>Marks</th>
+                                <th>Percentage</th>
+                                <th>Outcome</th>
+                                <th id="resultActionsHeader">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="resultsTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Examination &amp; Results Module</span>
+            <span>Automated Percentage &amp; PASS/FAIL Evaluation</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const EXAMS_API = "/api/examinations";
+    const RESULTS_API = "/api/exam-results";
+
+    let currentUser = null;
+    let isAdmin = false;
+    let canEnterMarks = false;
+    let isStudent = false;
+
+    let exams = [];
+    let results = [];
+    let students = [];
+
+    let editingExamId = null;
+    let editingResultId = null;
+
+    function formatTime(t) {
+        return String(t || "").substring(0, 5);
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function resultChip(status) {
+        return status === "PASS"
+            ? `<span class="status-chip active">PASS</span>`
+            : `<span class="status-chip" style="background: var(--sc-danger-bg); color: var(--sc-danger-dark);">FAIL</span>`;
+    }
+
+    function percentageCell(pct, passingPct) {
+        const value = Number(pct || 0);
+        const fillClass = value < passingPct ? "is-low" : "";
+        return `
+            <div style="display: flex; align-items: center; min-width: 145px;">
+                <span class="progress-track"><span class="progress-fill ${fillClass}" style="width: ${Math.min(100, Math.max(0, value))}%; display: block;"></span></span>
+                <strong>${value.toFixed(2)}%</strong>
+            </div>
+        `;
+    }
+
+    async function initPage() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        isAdmin = currentUser.role === "ADMIN";
+        isStudent = currentUser.role === "STUDENT";
+        canEnterMarks = isAdmin || currentUser.role === "FACULTY";
+
+        SmartCampusApp.renderShell({
+            activePage: "examinations",
+            title: isStudent ? "Exams & My Results" : "Examination Management",
+            subtitle: isStudent ? "Department examinations and personal results" : "Manage exams, enter marks, and publish results",
+            breadcrumb: "Modules / Examinations",
+            user: currentUser
+        });
+
+        document.getElementById("examWorkspace").classList.remove("hidden");
+
+        if (isAdmin) {
+            document.getElementById("addExamBtn").classList.remove("hidden");
+            document.getElementById("enterMarksBtn").classList.remove("hidden");
+            document.getElementById("workspaceBadge").textContent = "Admin Examinations";
+        } else if (canEnterMarks) {
+            document.getElementById("enterMarksBtn").classList.remove("hidden");
+            document.getElementById("examActionsHeader").classList.add("hidden");
+            document.getElementById("workspaceBadge").textContent = "Faculty Grading";
+            document.getElementById("workspaceSubtitle").textContent = "View relevant examinations and enter or update student marks.";
+        } else {
+            document.getElementById("examActionsHeader").classList.add("hidden");
+            document.getElementById("resultActionsHeader").classList.add("hidden");
+            document.getElementById("workspaceBadge").textContent = "Student Results";
+            document.getElementById("heroTitle").textContent = "Examinations & My Results";
+            document.getElementById("workspaceSubtitle").textContent = "Review examinations for your department and semester along with your PASS/FAIL results.";
+            document.getElementById("resultsTitle").textContent = "My Examination Results";
+        }
+
+        await SmartCampusApp.ensureCsrfToken();
+
+        if (canEnterMarks) {
+            await loadStudentsDropdown();
+        }
+        await loadAllData();
+    }
+
+    async function loadStudentsDropdown() {
+        try {
+            const response = await SmartCampusApp.apiFetch("/api/students");
+            if (response.ok) {
+                students = await response.json();
+            }
+        } catch {
+            students = [];
+        }
+
+        const select = document.getElementById("resultStudentId");
+        if (students.length === 0) {
+            select.innerHTML = `<option value="">No students available</option>`;
+        } else {
+            select.innerHTML = `<option value="">Select student...</option>` +
+                students.map(s =>
+                    `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.rollNumber)} - ${SmartCampusApp.escapeHtml(s.name)} (${SmartCampusApp.escapeHtml(s.department)} Sem ${s.semester})</option>`
+                ).join("");
+        }
+    }
+
+    async function loadAllData() {
+        const examCols = isAdmin ? 9 : 8;
+        const resCols = canEnterMarks ? 7 : 6;
+        document.getElementById("examTable").innerHTML = `<tr><td colspan="${examCols}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>`;
+        document.getElementById("resultsTable").innerHTML = `<tr><td colspan="${resCols}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>`;
+
+        try {
+            const [examsRes, resultsRes] = await Promise.all([
+                SmartCampusApp.apiFetch(EXAMS_API),
+                SmartCampusApp.apiFetch(RESULTS_API)
+            ]);
+
+            if (examsRes.status === 401 || resultsRes.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!examsRes.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(examsRes, "Unable to load examinations"));
+            }
+            if (!resultsRes.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(resultsRes, "Unable to load examination results"));
+            }
+
+            exams = await examsRes.json();
+            results = await resultsRes.json();
+
+            populateExamSelects();
+            renderStats();
+            renderExams();
+            renderResults();
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+            document.getElementById("examTable").innerHTML = `<tr><td colspan="${examCols}"><div class="table-state"><p>${SmartCampusApp.escapeHtml(error.message)}</p></div></td></tr>`;
+            document.getElementById("resultsTable").innerHTML = `<tr><td colspan="${resCols}"><div class="table-state"><p>${SmartCampusApp.escapeHtml(error.message)}</p></div></td></tr>`;
+        }
+    }
+
+    function populateExamSelects() {
+        const markSelect = document.getElementById("resultExamId");
+        const filterSelect = document.getElementById("filterExamId");
+        const currentFilter = filterSelect.value;
+
+        const optionsHtml = exams.map(e =>
+            `<option value="${e.id}">${SmartCampusApp.escapeHtml(e.examName)} - ${SmartCampusApp.escapeHtml(e.subject)} (${SmartCampusApp.escapeHtml(e.department)} Sem ${e.semester})</option>`
+        ).join("");
+
+        markSelect.innerHTML = exams.length === 0
+            ? `<option value="">No examinations available</option>`
+            : `<option value="">Select examination...</option>${optionsHtml}`;
+
+        filterSelect.innerHTML = `<option value="">All Examinations</option>${optionsHtml}`;
+        if (currentFilter) {
+            filterSelect.value = currentFilter;
+        }
+        updateExamMarksHint();
+    }
+
+    function updateExamMarksHint() {
+        const examId = Number(document.getElementById("resultExamId").value);
+        const exam = exams.find(e => e.id === examId);
+        const hintEl = document.getElementById("marksBoundHint");
+        const marksInput = document.getElementById("marksObtained");
+        if (exam) {
+            hintEl.textContent = `(0 - ${exam.maximumMarks}, Pass: ${exam.passingMarks})`;
+            marksInput.max = exam.maximumMarks;
+        } else {
+            hintEl.textContent = "";
+            marksInput.removeAttribute("max");
+        }
+    }
+
+    function renderStats() {
+        const passCount = results.filter(r => r.resultStatus === "PASS").length;
+        const failCount = results.filter(r => r.resultStatus === "FAIL").length;
+        const avgPct = results.length === 0
+            ? "0.00%"
+            : `${(results.reduce((sum, r) => sum + Number(r.percentage || 0), 0) / results.length).toFixed(2)}%`;
+
+        document.getElementById("examStats").innerHTML = [
+            buildStatCard("Scheduled Exams", String(exams.length), isStudent ? "Your dept & semester" : "Visible examinations", "exams"),
+            buildStatCard("Recorded Results", String(results.length), isStudent ? "Your evaluated exams" : "Total mark entries", "layers"),
+            buildStatCard("Passed", String(passCount), `${failCount} failed`, "check"),
+            buildStatCard("Average Score", avgPct, "Across recorded results", "successCenter")
+        ].join("");
+    }
+
+    function renderExams() {
+        const search = document.getElementById("examSearch").value.trim().toLowerCase();
+        const examCols = isAdmin ? 9 : 8;
+
+        const filtered = exams.filter(e =>
+            [e.examName, e.subject, e.department, String(e.semester)]
+                .some(v => (v || "").toLowerCase().includes(search))
+        );
+
+        const table = document.getElementById("examTable");
+        if (filtered.length === 0) {
+            table.innerHTML = `<tr><td colspan="${examCols}"><div class="table-state"><h3>No examinations found</h3><p>${isAdmin ? "Schedule an examination to get started." : "No examinations match your filter."}</p></div></td></tr>`;
+            return;
+        }
+
+        table.innerHTML = filtered.map(e => `
+            <tr>
+                <td><span class="roll-pill">#${e.id}</span></td>
+                <td><strong>${SmartCampusApp.escapeHtml(e.examName)}</strong></td>
+                <td>${SmartCampusApp.escapeHtml(e.subject)}</td>
+                <td>${SmartCampusApp.escapeHtml(e.department)}</td>
+                <td><span class="semester-pill">Sem ${e.semester}</span></td>
+                <td>${SmartCampusApp.escapeHtml(e.examDate)}</td>
+                <td>${formatTime(e.startTime)} &ndash; ${formatTime(e.endTime)}</td>
+                <td>${e.maximumMarks} <span style="color: var(--sc-muted); font-size: 0.8rem;">(Pass: ${e.passingMarks})</span></td>
+                ${isAdmin ? `
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editExam(${e.id})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteExam(${e.id})">Delete</button>
+                    </div>
+                </td>` : ""}
+            </tr>
+        `).join("");
+    }
+
+    function renderResults() {
+        const search = document.getElementById("resultSearch").value.trim().toLowerCase();
+        const examFilter = document.getElementById("filterExamId").value;
+        const statusFilter = document.getElementById("filterResultStatus").value;
+        const resCols = canEnterMarks ? 7 : 6;
+
+        const filtered = results.filter(r => {
+            const matchesSearch = !search || [
+                r.examName,
+                r.subject,
+                r.studentName,
+                r.studentRollNumber
+            ].some(v => (v || "").toLowerCase().includes(search));
+            const matchesExam = !examFilter || String(r.examId) === examFilter;
+            const matchesStatus = !statusFilter || r.resultStatus === statusFilter;
+            return matchesSearch && matchesExam && matchesStatus;
+        });
+
+        const table = document.getElementById("resultsTable");
+        if (filtered.length === 0) {
+            table.innerHTML = `<tr><td colspan="${resCols}"><div class="table-state"><h3>No results found</h3><p>${canEnterMarks ? "Use Enter Marks to record student scores." : "No examination results have been published for your account yet."}</p></div></td></tr>`;
+            return;
+        }
+
+        table.innerHTML = filtered.map(r => {
+            const passingPct = r.maximumMarks ? (r.passingMarks * 100) / r.maximumMarks : 40;
+            return `
+                <tr>
+                    <td><span class="roll-pill">#${r.id}</span></td>
+                    <td>
+                        <div><strong>${SmartCampusApp.escapeHtml(r.examName)}</strong></div>
+                        <div style="font-size: 0.78rem; color: var(--sc-muted);">${SmartCampusApp.escapeHtml(r.subject)} &middot; ${SmartCampusApp.escapeHtml(r.examDate)}</div>
+                    </td>
+                    <td>
+                        <div class="student-name-cell">
+                            <span class="avatar-circle avatar-soft">${SmartCampusApp.escapeHtml(SmartCampusApp.getInitials(r.studentName))}</span>
+                            <div>
+                                <div>${SmartCampusApp.escapeHtml(r.studentName)}</div>
+                                <div style="font-size: 0.76rem; color: var(--sc-muted); font-weight: 500;">${SmartCampusApp.escapeHtml(r.studentRollNumber)}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><strong>${r.marksObtained}</strong> / ${r.maximumMarks}</td>
+                    <td>${percentageCell(r.percentage, passingPct)}</td>
+                    <td>${resultChip(r.resultStatus)}</td>
+                    ${canEnterMarks ? `
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="editResult(${r.id})">Edit</button>
+                            ${isAdmin ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteResult(${r.id})">Delete</button>` : ""}
+                        </div>
+                    </td>` : ""}
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function showExamForm() {
+        if (!isAdmin) return;
+        editingExamId = null;
+        document.getElementById("examForm").reset();
+        document.getElementById("maximumMarks").value = 100;
+        document.getElementById("passingMarks").value = 40;
+        document.getElementById("examFormTitle").textContent = "Schedule Examination";
+        document.getElementById("examFormSubtitle").textContent = "Configure subject, schedule window, maximum marks, and passing threshold.";
+        SmartCampusApp.hideAlert("examMessage");
+        document.getElementById("examFormPanel").classList.remove("hidden");
+    }
+
+    function hideExamForm() {
+        document.getElementById("examFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("examMessage");
+    }
+
+    function editExam(id) {
+        if (!isAdmin) return;
+        const e = exams.find(item => item.id === id);
+        if (!e) return;
+
+        editingExamId = id;
+        document.getElementById("examName").value = e.examName;
+        document.getElementById("examSubject").value = e.subject;
+        document.getElementById("examDepartment").value = e.department;
+        document.getElementById("examSemester").value = e.semester;
+        document.getElementById("examDate").value = e.examDate;
+        document.getElementById("examStartTime").value = formatTime(e.startTime);
+        document.getElementById("examEndTime").value = formatTime(e.endTime);
+        document.getElementById("maximumMarks").value = e.maximumMarks;
+        document.getElementById("passingMarks").value = e.passingMarks;
+
+        SmartCampusApp.hideAlert("examMessage");
+        document.getElementById("examFormTitle").textContent = `Update Examination #${e.id}`;
+        document.getElementById("examFormSubtitle").textContent = `Editing ${e.examName} (${e.subject}).`;
+        document.getElementById("examFormPanel").classList.remove("hidden");
+        document.getElementById("examFormPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("examForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isAdmin) return;
+        SmartCampusApp.hideAlert("examMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            examName: document.getElementById("examName").value.trim(),
+            subject: document.getElementById("examSubject").value.trim(),
+            department: document.getElementById("examDepartment").value.trim(),
+            semester: Number(document.getElementById("examSemester").value),
+            examDate: document.getElementById("examDate").value,
+            startTime: document.getElementById("examStartTime").value,
+            endTime: document.getElementById("examEndTime").value,
+            maximumMarks: Number(document.getElementById("maximumMarks").value),
+            passingMarks: Number(document.getElementById("passingMarks").value)
+        };
+
+        const url = editingExamId ? `${EXAMS_API}/${editingExamId}` : EXAMS_API;
+        const method = editingExamId ? "PUT" : "POST";
+        const wasEditing = Boolean(editingExamId);
+
+        const btn = document.getElementById("saveExamBtn");
+        btn.disabled = true;
+
+        try {
+            const response = await SmartCampusApp.apiFetch(url, {
+                method,
+                body: JSON.stringify(payload)
+            });
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not save examination"));
+            }
+
+            hideExamForm();
+            await loadAllData();
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "success",
+                wasEditing ? "Examination updated successfully." : "Examination scheduled successfully."
+            );
+        } catch (error) {
+            SmartCampusApp.showAlert("examMessage", "error", error.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteExam(id) {
+        if (!isAdmin) return;
+        if (!confirm("Are you sure you want to delete this examination?")) return;
+        SmartCampusApp.hideAlert("statusAlert");
+
+        try {
+            const response = await SmartCampusApp.apiFetch(`${EXAMS_API}/${id}`, { method: "DELETE" });
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not delete examination"));
+            }
+            await loadAllData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Examination deleted successfully.");
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    function showMarksForm() {
+        if (!canEnterMarks) return;
+        editingResultId = null;
+        document.getElementById("marksForm").reset();
+        updateExamMarksHint();
+        document.getElementById("marksFormTitle").textContent = "Enter Student Marks";
+        document.getElementById("marksFormSubtitle").textContent = "Percentage and PASS/FAIL status are calculated automatically from exam passing marks.";
+        SmartCampusApp.hideAlert("marksMessage");
+        document.getElementById("marksFormPanel").classList.remove("hidden");
+    }
+
+    function hideMarksForm() {
+        document.getElementById("marksFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("marksMessage");
+    }
+
+    function editResult(id) {
+        if (!canEnterMarks) return;
+        const r = results.find(item => item.id === id);
+        if (!r) return;
+
+        editingResultId = id;
+        document.getElementById("resultExamId").value = String(r.examId);
+        document.getElementById("resultStudentId").value = String(r.studentId);
+        document.getElementById("marksObtained").value = r.marksObtained;
+        updateExamMarksHint();
+
+        SmartCampusApp.hideAlert("marksMessage");
+        document.getElementById("marksFormTitle").textContent = `Update Marks #${r.id}`;
+        document.getElementById("marksFormSubtitle").textContent = `Updating score for ${r.studentName} in ${r.examName}.`;
+        document.getElementById("marksFormPanel").classList.remove("hidden");
+        document.getElementById("marksFormPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("marksForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!canEnterMarks) return;
+        SmartCampusApp.hideAlert("marksMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            examId: Number(document.getElementById("resultExamId").value),
+            studentId: Number(document.getElementById("resultStudentId").value),
+            marksObtained: Number(document.getElementById("marksObtained").value)
+        };
+
+        const url = editingResultId ? `${RESULTS_API}/${editingResultId}` : RESULTS_API;
+        const method = editingResultId ? "PUT" : "POST";
+        const wasEditing = Boolean(editingResultId);
+
+        const btn = document.getElementById("saveMarksBtn");
+        btn.disabled = true;
+
+        try {
+            const response = await SmartCampusApp.apiFetch(url, {
+                method,
+                body: JSON.stringify(payload)
+            });
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not save marks"));
+            }
+
+            hideMarksForm();
+            await loadAllData();
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "success",
+                wasEditing ? "Marks updated and result recalculated." : "Marks saved and result published."
+            );
+        } catch (error) {
+            SmartCampusApp.showAlert("marksMessage", "error", error.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteResult(id) {
+        if (!isAdmin) return;
+        if (!confirm("Are you sure you want to delete this examination result?")) return;
+        SmartCampusApp.hideAlert("statusAlert");
+
+        try {
+            const response = await SmartCampusApp.apiFetch(`${RESULTS_API}/${id}`, { method: "DELETE" });
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not delete result"));
+            }
+            await loadAllData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Examination result deleted successfully.");
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

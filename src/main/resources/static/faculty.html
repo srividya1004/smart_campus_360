@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="accessDeniedPanel" class="panel hidden">
+                <div class="table-state">
+                    <div class="table-state-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <h3>Access Restricted</h3>
+                    <p>Your account role does not have permission to access Faculty Management records.</p>
+                    <a href="/index.html" class="btn">&larr; Back to Dashboard</a>
+                </div>
+            </div>
+
+            <div id="facultyWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="workspaceBadge">Faculty Registry</span>
+                        </div>
+                        <h1>Faculty Management</h1>
+                        <p id="workspaceSubtitle">Manage faculty profiles, academic departments, designations, and active status.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <button type="button" id="addFacultyBtn" class="btn btn-light hidden" onclick="showForm()">
+                            + Add Faculty
+                        </button>
+                    </div>
+                </section>
+
+                <div class="stats-grid">
+                    <article class="stats-card">
+                        <div>
+                            <div class="stats-card-label">Total Faculty</div>
+                            <div class="stats-card-value" id="facultyCount">0</div>
+                            <div class="stats-card-meta">Registered members</div>
+                        </div>
+                        <div class="stat-icon" id="statIconTotal" aria-hidden="true"></div>
+                    </article>
+                    <article class="stats-card">
+                        <div>
+                            <div class="stats-card-label">Active Faculty</div>
+                            <div class="stats-card-value" id="activeCount">0</div>
+                            <div class="stats-card-meta">Available for classes</div>
+                        </div>
+                        <div class="stat-icon" id="statIconActive" aria-hidden="true"></div>
+                    </article>
+                    <article class="stats-card">
+                        <div>
+                            <div class="stats-card-label">Departments</div>
+                            <div class="stats-card-value" id="departmentCount">0</div>
+                            <div class="stats-card-meta">Academic units</div>
+                        </div>
+                        <div class="stat-icon" id="statIconDepartments" aria-hidden="true"></div>
+                    </article>
+                    <article class="stats-card">
+                        <div>
+                            <div class="stats-card-label">Your Access Level</div>
+                            <div class="stats-card-value" id="accessLevelLabel" style="font-size: 1.25rem; margin-top: 10px;">-</div>
+                            <div class="stats-card-meta" id="accessLevelMeta">Session enforced</div>
+                        </div>
+                        <div class="stat-icon" id="statIconShield" aria-hidden="true"></div>
+                    </article>
+                </div>
+
+                <section class="panel form-panel-animate hidden" id="facultyForm">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="formTitle">Add Faculty Member</h2>
+                            <p id="formSubtitle">Enter faculty credentials, department, and employment status.</p>
+                        </div>
+                    </div>
+
+                    <form id="form">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="facultyId">Faculty ID</label>
+                                <input id="facultyId" placeholder="e.g. FAC-2026-01" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="name">Full Name</label>
+                                <input id="name" placeholder="e.g. Dr. Meera Nair" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="email">Email</label>
+                                <input id="email" type="email" placeholder="faculty@campus.edu" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="phone">Phone <span class="field-hint">(Optional)</span></label>
+                                <input id="phone" placeholder="e.g. 9876543210">
+                            </div>
+
+                            <div class="field">
+                                <label for="department">Department</label>
+                                <input id="department" placeholder="e.g. Computer Science" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="designation">Designation</label>
+                                <input id="designation" placeholder="e.g. Associate Professor" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="joiningDate">Joining Date <span class="field-hint">(Optional)</span></label>
+                                <input id="joiningDate" type="date">
+                            </div>
+
+                            <div class="field">
+                                <label for="status">Status</label>
+                                <select id="status" required>
+                                    <option value="ACTIVE">Active</option>
+                                    <option value="INACTIVE">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" id="saveBtn">Save Faculty</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideForm()">Cancel</button>
+                        </div>
+
+                        <div id="message" class="alert alert-error hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+                    </form>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2>Faculty Records</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Search by faculty ID, name, email, department, or designation.</p>
+                        </div>
+                        <div class="search-box">
+                            <span class="search-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </span>
+                            <input
+                                id="search"
+                                placeholder="Search faculty..."
+                                oninput="renderFaculty()"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Faculty ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Department</th>
+                                <th>Designation</th>
+                                <th>Joining Date</th>
+                                <th>Status</th>
+                                <th id="actionsHeader">Actions</th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="facultyTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Faculty Management Module</span>
+            <span>Role-Based Access Enforced</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const API = "/api/faculty";
+
+    let facultyList = [];
+    let editingId = null;
+    let isAdmin = false;
+
+    function renderStatIcons() {
+        document.getElementById("statIconTotal").innerHTML = SmartCampusApp.ICONS.faculty;
+        document.getElementById("statIconActive").innerHTML = SmartCampusApp.ICONS.check;
+        document.getElementById("statIconDepartments").innerHTML = SmartCampusApp.ICONS.building;
+        document.getElementById("statIconShield").innerHTML = SmartCampusApp.ICONS.shield;
+    }
+
+    function renderLoadingRows() {
+        const rows = Array.from({ length: 4 }, () => `
+            <tr>
+                <td><div class="skeleton-bar" style="width: 85px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 140px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 165px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 90px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 115px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 120px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 90px;"></div></td>
+                <td><div class="skeleton-bar" style="width: 70px;"></div></td>
+                ${isAdmin ? `<td><div class="skeleton-bar" style="width: 110px;"></div></td>` : ""}
+            </tr>
+        `).join("");
+        document.getElementById("facultyTable").innerHTML = rows;
+    }
+
+    function clearSearch() {
+        document.getElementById("search").value = "";
+        renderFaculty();
+    }
+
+    async function initPage() {
+        renderStatIcons();
+
+        const user = await SmartCampusApp.fetchCurrentUser(true);
+        if (!user) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        SmartCampusApp.renderShell({
+            activePage: "faculty",
+            title: "Faculty Management",
+            subtitle: user.role === "ADMIN" ? "Full faculty directory administration" : "Read-only faculty directory",
+            breadcrumb: "Modules / Faculty Management",
+            user
+        });
+
+        if (user.role === "STUDENT") {
+            document.getElementById("accessDeniedPanel").classList.remove("hidden");
+            return;
+        }
+
+        isAdmin = user.role === "ADMIN";
+        document.getElementById("facultyWorkspace").classList.remove("hidden");
+
+        if (isAdmin) {
+            document.getElementById("addFacultyBtn").classList.remove("hidden");
+            document.getElementById("workspaceBadge").textContent = "Admin Registry";
+            document.getElementById("accessLevelLabel").textContent = "Full CRUD";
+            document.getElementById("accessLevelMeta").textContent = "Role: ADMIN";
+        } else {
+            document.getElementById("actionsHeader").classList.add("hidden");
+            document.getElementById("workspaceBadge").textContent = "Faculty Directory";
+            document.getElementById("workspaceSubtitle").textContent = "Browse faculty profiles and department assignments in read-only mode.";
+            document.getElementById("accessLevelLabel").textContent = "Read-Only";
+            document.getElementById("accessLevelMeta").textContent = "Role: FACULTY";
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "info",
+                "You are viewing Faculty Management in read-only mode. Only Administrators can add, edit, or remove faculty records."
+            );
+        }
+
+        await SmartCampusApp.ensureCsrfToken();
+        await loadFaculty();
+    }
+
+    async function loadFaculty() {
+        const colSpan = isAdmin ? 9 : 8;
+        renderLoadingRows();
+
+        try {
+            const response = await SmartCampusApp.apiFetch(API);
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (response.status === 403) {
+                document.getElementById("facultyWorkspace").classList.add("hidden");
+                document.getElementById("accessDeniedPanel").classList.remove("hidden");
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Unable to load faculty records"));
+            }
+
+            facultyList = await response.json();
+            renderFaculty();
+        } catch (error) {
+            document.getElementById("facultyTable").innerHTML = `
+                <tr>
+                    <td colspan="${colSpan}">
+                        <div class="table-state">
+                            <div class="table-state-icon">${SmartCampusApp.ICONS.alert}</div>
+                            <h3>Unable to load faculty records</h3>
+                            <p>${SmartCampusApp.escapeHtml(error.message)}</p>
+                            <button type="button" class="btn btn-sm" onclick="loadFaculty()">Retry</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    function renderFaculty() {
+        const searchRaw = document.getElementById("search").value.trim();
+        const search = searchRaw.toLowerCase();
+        const colSpan = isAdmin ? 9 : 8;
+
+        const filtered = facultyList.filter(f =>
+            [f.facultyId, f.name, f.email, f.department, f.designation]
+                .some(value => (value || "").toLowerCase().includes(search))
+        );
+
+        const activeTotal = facultyList.filter(f => f.status === "ACTIVE").length;
+        const departments = new Set(facultyList.map(f => (f.department || "").trim()).filter(Boolean));
+
+        document.getElementById("facultyCount").textContent = facultyList.length;
+        document.getElementById("activeCount").textContent = activeTotal;
+        document.getElementById("departmentCount").textContent = departments.size;
+
+        const table = document.getElementById("facultyTable");
+
+        if (filtered.length === 0) {
+            const isSearching = searchRaw.length > 0;
+            table.innerHTML = `
+                <tr>
+                    <td colspan="${colSpan}">
+                        <div class="table-state">
+                            <div class="table-state-icon">${SmartCampusApp.ICONS.faculty}</div>
+                            <h3>${isSearching ? "No matching faculty found" : "No faculty records yet"}</h3>
+                            <p>${isSearching ? `No records matched "${SmartCampusApp.escapeHtml(searchRaw)}".` : "Add the first faculty member to get started."}</p>
+                            ${isSearching
+                                ? `<button type="button" class="btn btn-outline btn-sm" onclick="clearSearch()">Reset Search</button>`
+                                : (isAdmin ? `<button type="button" class="btn btn-sm" onclick="showForm()">+ Add Faculty</button>` : "")}
+                        </div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = filtered.map(f => {
+            const isActive = f.status === "ACTIVE";
+            const statusChip = isActive
+                ? `<span class="status-chip active">Active</span>`
+                : `<span class="status-chip restricted">Inactive</span>`;
+
+            return `
+                <tr>
+                    <td><span class="roll-pill">${SmartCampusApp.escapeHtml(f.facultyId)}</span></td>
+                    <td>
+                        <div class="student-name-cell">
+                            <span class="avatar-circle avatar-soft">${SmartCampusApp.escapeHtml(SmartCampusApp.getInitials(f.name))}</span>
+                            <span>${SmartCampusApp.escapeHtml(f.name)}</span>
+                        </div>
+                    </td>
+                    <td>${SmartCampusApp.escapeHtml(f.email)}</td>
+                    <td>${SmartCampusApp.escapeHtml(f.phone || "-")}</td>
+                    <td>${SmartCampusApp.escapeHtml(f.department || "-")}</td>
+                    <td>${SmartCampusApp.escapeHtml(f.designation || "-")}</td>
+                    <td>${SmartCampusApp.escapeHtml(f.joiningDate || "-")}</td>
+                    <td>${statusChip}</td>
+                    ${isAdmin ? `
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="editFaculty(${f.id})">Edit</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="deleteFaculty(${f.id})">Delete</button>
+                        </div>
+                    </td>` : ""}
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function showForm() {
+        if (!isAdmin) return;
+        editingId = null;
+        document.getElementById("form").reset();
+        document.getElementById("status").value = "ACTIVE";
+        document.getElementById("formTitle").textContent = "Add Faculty Member";
+        document.getElementById("formSubtitle").textContent = "Enter faculty credentials, department, and employment status.";
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("facultyForm").classList.remove("hidden");
+        document.getElementById("facultyId").focus();
+    }
+
+    function hideForm() {
+        document.getElementById("facultyForm").classList.add("hidden");
+        SmartCampusApp.hideAlert("message");
+    }
+
+    function editFaculty(id) {
+        if (!isAdmin) return;
+        const f = facultyList.find(item => item.id === id);
+        if (!f) return;
+
+        editingId = id;
+        document.getElementById("facultyId").value = f.facultyId;
+        document.getElementById("name").value = f.name;
+        document.getElementById("email").value = f.email;
+        document.getElementById("phone").value = f.phone || "";
+        document.getElementById("department").value = f.department || "";
+        document.getElementById("designation").value = f.designation || "";
+        document.getElementById("joiningDate").value = f.joiningDate || "";
+        document.getElementById("status").value = f.status || "ACTIVE";
+
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("formTitle").textContent = "Update Faculty Member";
+        document.getElementById("formSubtitle").textContent = `Editing profile for ${f.name} (${f.facultyId}).`;
+        document.getElementById("facultyForm").classList.remove("hidden");
+        document.getElementById("facultyForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("form").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isAdmin) return;
+        SmartCampusApp.hideAlert("message");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            facultyId: document.getElementById("facultyId").value.trim(),
+            name: document.getElementById("name").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            phone: document.getElementById("phone").value.trim(),
+            department: document.getElementById("department").value.trim(),
+            designation: document.getElementById("designation").value.trim(),
+            joiningDate: document.getElementById("joiningDate").value || null,
+            status: document.getElementById("status").value
+        };
+
+        const url = editingId ? `${API}/${editingId}` : API;
+        const method = editingId ? "PUT" : "POST";
+        const wasEditing = Boolean(editingId);
+
+        const saveBtn = document.getElementById("saveBtn");
+        saveBtn.disabled = true;
+        saveBtn.textContent = wasEditing ? "Updating..." : "Saving...";
+
+        try {
+            const response = await SmartCampusApp.apiFetch(url, {
+                method,
+                body: JSON.stringify(payload)
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not save faculty record"));
+            }
+
+            hideForm();
+            await loadFaculty();
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "success",
+                wasEditing ? "Faculty record updated successfully." : "Faculty member added successfully."
+            );
+        } catch (error) {
+            SmartCampusApp.showAlert("message", "error", error.message, false);
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save Faculty";
+        }
+    });
+
+    async function deleteFaculty(id) {
+        if (!isAdmin) return;
+        if (!confirm("Are you sure you want to delete this faculty member?")) return;
+        SmartCampusApp.hideAlert("statusAlert");
+
+        try {
+            const response = await SmartCampusApp.apiFetch(`${API}/${id}`, {
+                method: "DELETE"
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not delete faculty record"));
+            }
+
+            await loadFaculty();
+            SmartCampusApp.showAlert("statusAlert", "success", "Faculty record deleted successfully.");
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

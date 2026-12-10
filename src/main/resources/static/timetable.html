@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="timetableWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="workspaceBadge">Timetable Management</span>
+                        </div>
+                        <h1 id="heroTitle">Timetable Management</h1>
+                        <p id="workspaceSubtitle">Coordinate class schedules with automatic faculty, classroom, and section conflict prevention.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <button type="button" id="addEntryBtn" class="btn btn-light hidden" onclick="showForm()">
+                            + Add Timetable Entry
+                        </button>
+                    </div>
+                </section>
+
+                <div class="stats-grid" id="timetableStats"></div>
+
+                <section class="panel form-panel-animate hidden" id="timetableFormPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="formTitle">Add Timetable Entry</h2>
+                            <p id="formSubtitle">Overlapping faculty, classroom, or department/semester/section schedules are automatically blocked.</p>
+                        </div>
+                    </div>
+
+                    <form id="timetableForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="department">Department</label>
+                                <input id="department" placeholder="e.g. Computer Science" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="semester">Semester</label>
+                                <input id="semester" type="number" min="1" max="12" placeholder="1 - 12" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="section">Section</label>
+                                <input id="section" placeholder="e.g. A" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="subject">Subject</label>
+                                <input id="subject" placeholder="e.g. Operating Systems" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="facultyId">Faculty</label>
+                                <select id="facultyId" required></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="classroom">Classroom</label>
+                                <input id="classroom" placeholder="e.g. Room 302" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="dayOfWeek">Day of Week</label>
+                                <select id="dayOfWeek" required>
+                                    <option value="MONDAY">Monday</option>
+                                    <option value="TUESDAY">Tuesday</option>
+                                    <option value="WEDNESDAY">Wednesday</option>
+                                    <option value="THURSDAY">Thursday</option>
+                                    <option value="FRIDAY">Friday</option>
+                                    <option value="SATURDAY">Saturday</option>
+                                    <option value="SUNDAY">Sunday</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="startTime">Start Time</label>
+                                <input id="startTime" type="time" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="endTime">End Time</label>
+                                <input id="endTime" type="time" required>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" id="saveBtn">Save Schedule Entry</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideForm()">Cancel</button>
+                        </div>
+
+                        <div id="message" class="alert alert-error hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+                    </form>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2>Weekly Schedule View</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Classes grouped by day of week and sorted by start time.</p>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <div class="search-box" style="min-width: 210px;">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input id="search" placeholder="Search subject, room, faculty..." oninput="renderTimetable()">
+                            </div>
+                            <select id="filterSection" style="width: auto;" onchange="renderTimetable()" aria-label="Filter by section">
+                                <option value="">All Sections</option>
+                            </select>
+                            <select id="filterDay" style="width: auto;" onchange="renderTimetable()" aria-label="Filter by day">
+                                <option value="">All Days</option>
+                                <option value="MONDAY">Monday</option>
+                                <option value="TUESDAY">Tuesday</option>
+                                <option value="WEDNESDAY">Wednesday</option>
+                                <option value="THURSDAY">Thursday</option>
+                                <option value="FRIDAY">Friday</option>
+                                <option value="SATURDAY">Saturday</option>
+                                <option value="SUNDAY">Sunday</option>
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="resetFilters()">Reset</button>
+                        </div>
+                    </div>
+
+                    <div id="scheduleGrid" class="schedule-grid"></div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header" style="margin-bottom: 16px;">
+                        <div>
+                            <h2>Timetable Entries</h2>
+                            <p>Complete tabular schedule list.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Day</th>
+                                <th>Time</th>
+                                <th>Department</th>
+                                <th>Sem &amp; Sec</th>
+                                <th>Subject</th>
+                                <th>Faculty</th>
+                                <th>Classroom</th>
+                                <th id="actionsHeader">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="timetableTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Timetable Management Module</span>
+            <span>Automatic Conflict Prevention Enabled</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const API = "/api/timetable";
+    const DAYS_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+
+    let currentUser = null;
+    let isAdmin = false;
+    let entries = [];
+    let facultyList = [];
+    let editingId = null;
+
+    function formatTime(timeStr) {
+        return String(timeStr || "").substring(0, 5);
+    }
+
+    function formatDay(day) {
+        const lower = String(day || "").toLowerCase();
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function resetFilters() {
+        document.getElementById("search").value = "";
+        document.getElementById("filterSection").value = "";
+        document.getElementById("filterDay").value = "";
+        renderTimetable();
+    }
+
+    async function initPage() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        isAdmin = currentUser.role === "ADMIN";
+        const role = currentUser.role;
+
+        SmartCampusApp.renderShell({
+            activePage: "timetable",
+            title: role === "ADMIN" ? "Timetable Management" : (role === "FACULTY" ? "My Teaching Timetable" : "Class Timetable"),
+            subtitle: role === "ADMIN" ? "Schedule classes with automatic conflict prevention" : "Personal academic schedule",
+            breadcrumb: "Modules / Timetable",
+            user: currentUser
+        });
+
+        document.getElementById("timetableWorkspace").classList.remove("hidden");
+
+        if (isAdmin) {
+            document.getElementById("addEntryBtn").classList.remove("hidden");
+            document.getElementById("workspaceBadge").textContent = "Admin Scheduler";
+            await loadFacultyDropdown();
+        } else {
+            document.getElementById("actionsHeader").classList.add("hidden");
+            if (role === "FACULTY") {
+                document.getElementById("workspaceBadge").textContent = "Faculty Schedule";
+                document.getElementById("heroTitle").textContent = "My Teaching Timetable";
+                document.getElementById("workspaceSubtitle").textContent = "Your assigned classes, classrooms, and weekly time slots.";
+            } else {
+                document.getElementById("workspaceBadge").textContent = "Student Schedule";
+                document.getElementById("heroTitle").textContent = "My Class Timetable";
+                document.getElementById("workspaceSubtitle").textContent = "Weekly schedule for your department and semester. Filter by section if needed.";
+            }
+        }
+
+        await SmartCampusApp.ensureCsrfToken();
+        await loadTimetable();
+    }
+
+    async function loadFacultyDropdown() {
+        try {
+            const response = await SmartCampusApp.apiFetch("/api/faculty");
+            if (response.ok) {
+                facultyList = await response.json();
+            }
+        } catch {
+            facultyList = [];
+        }
+
+        const select = document.getElementById("facultyId");
+        const activeFaculty = facultyList.filter(f => f.status === "ACTIVE");
+        if (activeFaculty.length === 0) {
+            select.innerHTML = `<option value="">No active faculty available</option>`;
+        } else {
+            select.innerHTML = `<option value="">Select faculty...</option>` +
+                activeFaculty.map(f =>
+                    `<option value="${f.id}">${SmartCampusApp.escapeHtml(f.facultyId)} - ${SmartCampusApp.escapeHtml(f.name)} (${SmartCampusApp.escapeHtml(f.department)})</option>`
+                ).join("");
+        }
+    }
+
+    async function loadTimetable() {
+        const colSpan = isAdmin ? 9 : 8;
+        document.getElementById("timetableTable").innerHTML = `<tr><td colspan="${colSpan}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>`;
+        document.getElementById("scheduleGrid").innerHTML = `<div class="skeleton-bar" style="width: 100%; height: 90px;"></div>`;
+
+        try {
+            const response = await SmartCampusApp.apiFetch(API);
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Unable to load timetable"));
+            }
+
+            entries = await response.json();
+            populateSectionFilter();
+            renderTimetable();
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+            document.getElementById("timetableTable").innerHTML = `
+                <tr><td colspan="${colSpan}"><div class="table-state"><h3>Unable to load timetable</h3><p>${SmartCampusApp.escapeHtml(error.message)}</p></div></td></tr>
+            `;
+            document.getElementById("scheduleGrid").innerHTML = "";
+        }
+    }
+
+    function populateSectionFilter() {
+        const select = document.getElementById("filterSection");
+        const current = select.value;
+        const sections = Array.from(new Set(entries.map(e => e.section).filter(Boolean))).sort();
+        select.innerHTML = `<option value="">All Sections</option>` +
+            sections.map(sec => `<option value="${SmartCampusApp.escapeHtml(sec)}">Section ${SmartCampusApp.escapeHtml(sec)}</option>`).join("");
+        if (sections.includes(current)) {
+            select.value = current;
+        }
+    }
+
+    function renderTimetable() {
+        const search = document.getElementById("search").value.trim().toLowerCase();
+        const sectionFilter = document.getElementById("filterSection").value;
+        const dayFilter = document.getElementById("filterDay").value;
+        const colSpan = isAdmin ? 9 : 8;
+
+        const filtered = entries.filter(e => {
+            const matchesSearch = !search || [
+                e.subject,
+                e.department,
+                e.section,
+                e.classroom,
+                e.facultyName,
+                e.facultyCode
+            ].some(v => (v || "").toLowerCase().includes(search));
+            const matchesSection = !sectionFilter || e.section === sectionFilter;
+            const matchesDay = !dayFilter || e.dayOfWeek === dayFilter;
+            return matchesSearch && matchesSection && matchesDay;
+        });
+
+        const uniqueSubjects = new Set(entries.map(e => e.subject));
+        const uniqueRooms = new Set(entries.map(e => e.classroom));
+        document.getElementById("timetableStats").innerHTML = [
+            buildStatCard("Scheduled Sessions", String(entries.length), "Total weekly classes", "timetable"),
+            buildStatCard("Filtered Sessions", String(filtered.length), "Matching current filter", "layers"),
+            buildStatCard("Subjects", String(uniqueSubjects.size), "Distinct courses", "exams"),
+            buildStatCard("Classrooms", String(uniqueRooms.size), "Rooms utilized", "building")
+        ].join("");
+
+        renderScheduleGrid(filtered);
+        renderTable(filtered, colSpan);
+    }
+
+    function renderScheduleGrid(filtered) {
+        const grid = document.getElementById("scheduleGrid");
+        if (filtered.length === 0) {
+            grid.innerHTML = `
+                <div class="table-state" style="grid-column: 1 / -1;">
+                    <div class="table-state-icon">${SmartCampusApp.ICONS.timetable}</div>
+                    <h3>No timetable sessions match</h3>
+                    <p>${isAdmin ? "Add a timetable entry or adjust your filters." : "No scheduled classes match the selected filters."}</p>
+                </div>
+            `;
+            return;
+        }
+
+        const activeDays = DAYS_ORDER.filter(day => filtered.some(e => e.dayOfWeek === day));
+        grid.innerHTML = activeDays.map(day => {
+            const dayItems = filtered
+                .filter(e => e.dayOfWeek === day)
+                .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+
+            return `
+                <div class="schedule-day-col">
+                    <div class="schedule-day-header">
+                        <span>${formatDay(day)}</span>
+                        <span class="status-chip readonly">${dayItems.length}</span>
+                    </div>
+                    ${dayItems.map(item => `
+                        <div class="schedule-slot-card">
+                            <div class="schedule-slot-time">${formatTime(item.startTime)} &ndash; ${formatTime(item.endTime)}</div>
+                            <div class="schedule-slot-subject">${SmartCampusApp.escapeHtml(item.subject)}</div>
+                            <div class="schedule-slot-meta">
+                                ${SmartCampusApp.escapeHtml(item.department)} &middot; Sem ${item.semester} Sec ${SmartCampusApp.escapeHtml(item.section)}<br>
+                                ${SmartCampusApp.escapeHtml(item.facultyName)} &middot; Room ${SmartCampusApp.escapeHtml(item.classroom)}
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `;
+        }).join("");
+    }
+
+    function renderTable(filtered, colSpan) {
+        const table = document.getElementById("timetableTable");
+        if (filtered.length === 0) {
+            table.innerHTML = `<tr><td colspan="${colSpan}"><div class="table-state"><p>No timetable entries found.</p></div></td></tr>`;
+            return;
+        }
+
+        table.innerHTML = filtered.map(e => `
+            <tr>
+                <td><span class="roll-pill">#${e.id}</span></td>
+                <td><strong>${formatDay(e.dayOfWeek)}</strong></td>
+                <td>${formatTime(e.startTime)} &ndash; ${formatTime(e.endTime)}</td>
+                <td>${SmartCampusApp.escapeHtml(e.department)}</td>
+                <td><span class="semester-pill">Sem ${e.semester} &middot; ${SmartCampusApp.escapeHtml(e.section)}</span></td>
+                <td><strong>${SmartCampusApp.escapeHtml(e.subject)}</strong></td>
+                <td>
+                    <div>${SmartCampusApp.escapeHtml(e.facultyName)}</div>
+                    <div style="font-size: 0.76rem; color: var(--sc-muted);">${SmartCampusApp.escapeHtml(e.facultyCode)}</div>
+                </td>
+                <td>${SmartCampusApp.escapeHtml(e.classroom)}</td>
+                ${isAdmin ? `
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editEntry(${e.id})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntry(${e.id})">Delete</button>
+                    </div>
+                </td>` : ""}
+            </tr>
+        `).join("");
+    }
+
+    function showForm() {
+        if (!isAdmin) return;
+        editingId = null;
+        document.getElementById("timetableForm").reset();
+        document.getElementById("dayOfWeek").value = "MONDAY";
+        document.getElementById("formTitle").textContent = "Add Timetable Entry";
+        document.getElementById("formSubtitle").textContent = "Overlapping faculty, classroom, or department/semester/section schedules are automatically blocked.";
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("timetableFormPanel").classList.remove("hidden");
+    }
+
+    function hideForm() {
+        document.getElementById("timetableFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("message");
+    }
+
+    function editEntry(id) {
+        if (!isAdmin) return;
+        const e = entries.find(item => item.id === id);
+        if (!e) return;
+
+        editingId = id;
+        document.getElementById("department").value = e.department;
+        document.getElementById("semester").value = e.semester;
+        document.getElementById("section").value = e.section;
+        document.getElementById("subject").value = e.subject;
+        document.getElementById("facultyId").value = String(e.facultyId);
+        document.getElementById("classroom").value = e.classroom;
+        document.getElementById("dayOfWeek").value = e.dayOfWeek;
+        document.getElementById("startTime").value = formatTime(e.startTime);
+        document.getElementById("endTime").value = formatTime(e.endTime);
+
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("formTitle").textContent = `Update Timetable Entry #${e.id}`;
+        document.getElementById("formSubtitle").textContent = `Editing ${e.subject} (${formatDay(e.dayOfWeek)} ${formatTime(e.startTime)}-${formatTime(e.endTime)}).`;
+        document.getElementById("timetableFormPanel").classList.remove("hidden");
+        document.getElementById("timetableFormPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("timetableForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isAdmin) return;
+        SmartCampusApp.hideAlert("message");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            department: document.getElementById("department").value.trim(),
+            semester: Number(document.getElementById("semester").value),
+            section: document.getElementById("section").value.trim(),
+            subject: document.getElementById("subject").value.trim(),
+            facultyId: Number(document.getElementById("facultyId").value),
+            classroom: document.getElementById("classroom").value.trim(),
+            dayOfWeek: document.getElementById("dayOfWeek").value,
+            startTime: document.getElementById("startTime").value,
+            endTime: document.getElementById("endTime").value
+        };
+
+        const url = editingId ? `${API}/${editingId}` : API;
+        const method = editingId ? "PUT" : "POST";
+        const wasEditing = Boolean(editingId);
+
+        const saveBtn = document.getElementById("saveBtn");
+        saveBtn.disabled = true;
+        saveBtn.textContent = wasEditing ? "Updating..." : "Saving...";
+
+        try {
+            const response = await SmartCampusApp.apiFetch(url, {
+                method,
+                body: JSON.stringify(payload)
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not save timetable entry"));
+            }
+
+            hideForm();
+            await loadTimetable();
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "success",
+                wasEditing ? "Timetable entry updated successfully." : "Timetable entry scheduled successfully."
+            );
+        } catch (error) {
+            SmartCampusApp.showAlert("message", "error", error.message, false);
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save Schedule Entry";
+        }
+    });
+
+    async function deleteEntry(id) {
+        if (!isAdmin) return;
+        if (!confirm("Are you sure you want to delete this timetable entry?")) return;
+        SmartCampusApp.hideAlert("statusAlert");
+
+        try {
+            const response = await SmartCampusApp.apiFetch(`${API}/${id}`, {
+                method: "DELETE"
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not delete timetable entry"));
+            }
+
+            await loadTimetable();
+            SmartCampusApp.showAlert("statusAlert", "success", "Timetable entry deleted successfully.");
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

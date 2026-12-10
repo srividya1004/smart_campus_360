@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="attendanceWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="workspaceBadge">Attendance Management</span>
+                        </div>
+                        <h1 id="heroTitle">Attendance Management</h1>
+                        <p id="workspaceSubtitle">Record daily subject attendance and monitor student attendance percentages.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <button type="button" id="markAttendanceBtn" class="btn btn-light hidden" onclick="showForm()">
+                            + Mark Attendance
+                        </button>
+                    </div>
+                </section>
+
+                <div class="stats-grid" id="attendanceStats"></div>
+
+                <section class="panel form-panel-animate hidden" id="attendanceFormPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="formTitle">Mark Attendance</h2>
+                            <p id="formSubtitle">Select student, faculty, subject, date, and attendance status.</p>
+                        </div>
+                    </div>
+
+                    <form id="attendanceForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="studentId">Student</label>
+                                <select id="studentId" required></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="facultyId">Faculty</label>
+                                <select id="facultyId" required></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="attendanceDate">Date</label>
+                                <input id="attendanceDate" type="date" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="subject">Subject</label>
+                                <input id="subject" placeholder="e.g. Data Structures" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="status">Status</label>
+                                <select id="status" required>
+                                    <option value="PRESENT">Present</option>
+                                    <option value="ABSENT">Absent</option>
+                                    <option value="LATE">Late</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" id="saveBtn">Save Attendance</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideForm()">Cancel</button>
+                        </div>
+
+                        <div id="message" class="alert alert-error hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+                    </form>
+                </section>
+
+                <section class="panel" id="summaryPanel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 id="summaryTitle">Attendance Percentage Summary</h2>
+                            <p id="summarySubtitle" style="font-size: 0.85rem; color: var(--sc-muted);">Calculated from Present and Late sessions out of total recorded classes.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Student</th>
+                                <th>Department</th>
+                                <th>Total Classes</th>
+                                <th>Present</th>
+                                <th>Late</th>
+                                <th>Absent</th>
+                                <th>Attendance %</th>
+                            </tr>
+                            </thead>
+                            <tbody id="summaryTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 id="recordsTitle">Attendance Records</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Filter attendance entries by search text, date, or status.</p>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <div class="search-box" style="min-width: 220px;">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input id="search" placeholder="Search subject, student or faculty..." oninput="renderRecords()">
+                            </div>
+                            <input id="filterDate" type="date" style="width: auto;" onchange="renderRecords()" aria-label="Filter by date">
+                            <select id="filterStatus" style="width: auto;" onchange="renderRecords()" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <option value="PRESENT">Present</option>
+                                <option value="LATE">Late</option>
+                                <option value="ABSENT">Absent</option>
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="resetFilters()">Reset</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Attendance ID</th>
+                                <th id="studentColHeader">Student</th>
+                                <th>Date</th>
+                                <th>Subject</th>
+                                <th>Faculty</th>
+                                <th>Status</th>
+                                <th id="actionsHeader">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="attendanceTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Attendance Management Module</span>
+            <span>Role-Based Access Enforced</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const API = "/api/attendance";
+
+    let currentUser = null;
+    let canMark = false;
+    let isAdmin = false;
+    let isStudent = false;
+
+    let records = [];
+    let summaries = [];
+    let students = [];
+    let facultyList = [];
+    let editingId = null;
+
+    function statusChip(status) {
+        if (status === "PRESENT") {
+            return `<span class="status-chip active">Present</span>`;
+        }
+        if (status === "LATE") {
+            return `<span class="status-chip restricted">Late</span>`;
+        }
+        return `<span class="status-chip" style="background: var(--sc-danger-bg); color: var(--sc-danger-dark);">Absent</span>`;
+    }
+
+    function percentageCell(pct) {
+        const value = Number(pct || 0);
+        const fillClass = value < 65 ? "is-low" : (value < 75 ? "is-mid" : "");
+        return `
+            <div style="display: flex; align-items: center; min-width: 150px;">
+                <span class="progress-track"><span class="progress-fill ${fillClass}" style="width: ${Math.min(100, Math.max(0, value))}%; display: block;"></span></span>
+                <strong>${value.toFixed(2)}%</strong>
+            </div>
+        `;
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function resetFilters() {
+        document.getElementById("search").value = "";
+        document.getElementById("filterDate").value = "";
+        document.getElementById("filterStatus").value = "";
+        renderRecords();
+    }
+
+    async function initPage() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        isAdmin = currentUser.role === "ADMIN";
+        isStudent = currentUser.role === "STUDENT";
+        canMark = isAdmin || currentUser.role === "FACULTY";
+
+        SmartCampusApp.renderShell({
+            activePage: "attendance",
+            title: isStudent ? "My Attendance" : "Attendance Management",
+            subtitle: isStudent ? "Personal attendance history and percentage" : "Mark, view, and monitor attendance",
+            breadcrumb: "Modules / Attendance Management",
+            user: currentUser
+        });
+
+        document.getElementById("attendanceWorkspace").classList.remove("hidden");
+
+        if (isStudent) {
+            document.getElementById("workspaceBadge").textContent = "Student Attendance";
+            document.getElementById("heroTitle").textContent = "My Attendance";
+            document.getElementById("workspaceSubtitle").textContent = "View your recorded attendance history and calculated overall percentage.";
+            document.getElementById("summaryTitle").textContent = "My Attendance Percentage";
+            document.getElementById("recordsTitle").textContent = "My Attendance Records";
+            document.getElementById("actionsHeader").classList.add("hidden");
+        } else {
+            document.getElementById("markAttendanceBtn").classList.remove("hidden");
+            document.getElementById("workspaceBadge").textContent = isAdmin ? "Admin Attendance" : "Faculty Attendance";
+            if (!isAdmin) {
+                document.getElementById("workspaceSubtitle").textContent = "Mark class attendance, update entries, and review student attendance percentages.";
+            }
+        }
+
+        await SmartCampusApp.ensureCsrfToken();
+
+        if (canMark) {
+            await loadReferenceData();
+        }
+        await loadAttendanceData();
+    }
+
+    async function loadReferenceData() {
+        try {
+            const [studentsRes, facultyRes] = await Promise.all([
+                SmartCampusApp.apiFetch("/api/students"),
+                SmartCampusApp.apiFetch("/api/faculty")
+            ]);
+
+            if (studentsRes.ok) {
+                students = await studentsRes.json();
+            }
+            if (facultyRes.ok) {
+                facultyList = await facultyRes.json();
+            }
+
+            populateDropdowns();
+        } catch {
+            SmartCampusApp.showAlert("statusAlert", "warning", "Could not load student or faculty reference lists.");
+        }
+    }
+
+    function populateDropdowns() {
+        const studentSelect = document.getElementById("studentId");
+        const facultySelect = document.getElementById("facultyId");
+
+        if (students.length === 0) {
+            studentSelect.innerHTML = `<option value="">No students available</option>`;
+        } else {
+            studentSelect.innerHTML = `<option value="">Select a student...</option>` +
+                students.map(s =>
+                    `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.rollNumber)} - ${SmartCampusApp.escapeHtml(s.name)}</option>`
+                ).join("");
+        }
+
+        const activeFaculty = facultyList.filter(f => f.status === "ACTIVE");
+        if (activeFaculty.length === 0) {
+            facultySelect.innerHTML = `<option value="">No active faculty available</option>`;
+        } else {
+            facultySelect.innerHTML = `<option value="">Select faculty...</option>` +
+                activeFaculty.map(f =>
+                    `<option value="${f.id}">${SmartCampusApp.escapeHtml(f.facultyId)} - ${SmartCampusApp.escapeHtml(f.name)}</option>`
+                ).join("");
+        }
+    }
+
+    async function loadAttendanceData() {
+        const colSpan = canMark ? 7 : 6;
+        document.getElementById("attendanceTable").innerHTML = `
+            <tr><td colspan="${colSpan}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>
+        `;
+        document.getElementById("summaryTable").innerHTML = `
+            <tr><td colspan="8"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>
+        `;
+
+        try {
+            const [recordsRes, summaryRes] = await Promise.all([
+                SmartCampusApp.apiFetch(API),
+                SmartCampusApp.apiFetch(`${API}/summary`)
+            ]);
+
+            if (recordsRes.status === 401 || summaryRes.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            if (!recordsRes.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(recordsRes, "Unable to load attendance records"));
+            }
+            if (!summaryRes.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(summaryRes, "Unable to load attendance summary"));
+            }
+
+            records = await recordsRes.json();
+            summaries = await summaryRes.json();
+
+            renderStats();
+            renderSummaries();
+            renderRecords();
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+            document.getElementById("attendanceTable").innerHTML = `
+                <tr>
+                    <td colspan="${colSpan}">
+                        <div class="table-state">
+                            <div class="table-state-icon">${SmartCampusApp.ICONS.alert}</div>
+                            <h3>Unable to load attendance</h3>
+                            <p>${SmartCampusApp.escapeHtml(error.message)}</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            document.getElementById("summaryTable").innerHTML = `<tr><td colspan="8">-</td></tr>`;
+        }
+    }
+
+    function renderStats() {
+        const total = records.length;
+        const present = records.filter(r => r.status === "PRESENT").length;
+        const late = records.filter(r => r.status === "LATE").length;
+        const absent = records.filter(r => r.status === "ABSENT").length;
+        const rate = total === 0 ? "0.00%" : `${(((present + late) * 100) / total).toFixed(2)}%`;
+
+        document.getElementById("attendanceStats").innerHTML = [
+            buildStatCard("Total Records", String(total), isStudent ? "Your sessions" : "Recorded entries", "attendance"),
+            buildStatCard("Present", String(present), "On-time attendance", "check"),
+            buildStatCard("Late", String(late), "Counted toward attended", "timetable"),
+            buildStatCard("Absent", String(absent), "Missed sessions", "alert"),
+            buildStatCard(isStudent ? "My Attendance %" : "Overall Rate", rate, "(Present + Late) / Total", "successCenter")
+        ].join("");
+    }
+
+    function renderSummaries() {
+        const table = document.getElementById("summaryTable");
+        if (summaries.length === 0) {
+            table.innerHTML = `<tr><td colspan="8"><div class="table-state"><p>No summary data available yet.</p></div></td></tr>`;
+            return;
+        }
+
+        table.innerHTML = summaries.map(s => `
+            <tr>
+                <td><span class="roll-pill">${SmartCampusApp.escapeHtml(s.rollNumber)}</span></td>
+                <td>
+                    <div class="student-name-cell">
+                        <span class="avatar-circle avatar-soft">${SmartCampusApp.escapeHtml(SmartCampusApp.getInitials(s.studentName))}</span>
+                        <span>${SmartCampusApp.escapeHtml(s.studentName)}</span>
+                    </div>
+                </td>
+                <td>${SmartCampusApp.escapeHtml(s.department || "-")}</td>
+                <td><strong>${s.totalClasses}</strong></td>
+                <td>${s.presentCount}</td>
+                <td>${s.lateCount}</td>
+                <td>${s.absentCount}</td>
+                <td>${percentageCell(s.attendancePercentage)}</td>
+            </tr>
+        `).join("");
+    }
+
+    function renderRecords() {
+        const search = document.getElementById("search").value.trim().toLowerCase();
+        const dateFilter = document.getElementById("filterDate").value;
+        const statusFilter = document.getElementById("filterStatus").value;
+        const colSpan = canMark ? 7 : 6;
+
+        const filtered = records.filter(r => {
+            const matchesSearch = !search || [
+                r.studentName,
+                r.studentRollNumber,
+                r.subject,
+                r.facultyName,
+                r.facultyCode
+            ].some(v => (v || "").toLowerCase().includes(search));
+            const matchesDate = !dateFilter || r.date === dateFilter;
+            const matchesStatus = !statusFilter || r.status === statusFilter;
+            return matchesSearch && matchesDate && matchesStatus;
+        });
+
+        const table = document.getElementById("attendanceTable");
+
+        if (filtered.length === 0) {
+            const hasFilters = Boolean(search || dateFilter || statusFilter);
+            table.innerHTML = `
+                <tr>
+                    <td colspan="${colSpan}">
+                        <div class="table-state">
+                            <div class="table-state-icon">${SmartCampusApp.ICONS.attendance}</div>
+                            <h3>${hasFilters ? "No matching attendance records" : "No attendance recorded yet"}</h3>
+                            <p>${hasFilters ? "Try clearing your filters." : (canMark ? "Use Mark Attendance to record the first session." : "No attendance entries have been recorded for you yet.")}</p>
+                            ${hasFilters ? `<button type="button" class="btn btn-outline btn-sm" onclick="resetFilters()">Reset Filters</button>` : ""}
+                        </div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = filtered.map(r => `
+            <tr>
+                <td><span class="roll-pill">#${r.id}</span></td>
+                <td>
+                    <div class="student-name-cell">
+                        <span class="avatar-circle avatar-soft">${SmartCampusApp.escapeHtml(SmartCampusApp.getInitials(r.studentName))}</span>
+                        <div>
+                            <div>${SmartCampusApp.escapeHtml(r.studentName)}</div>
+                            <div style="font-size: 0.76rem; color: var(--sc-muted); font-weight: 500;">${SmartCampusApp.escapeHtml(r.studentRollNumber)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${SmartCampusApp.escapeHtml(r.date)}</td>
+                <td><strong>${SmartCampusApp.escapeHtml(r.subject)}</strong></td>
+                <td>
+                    <div>${SmartCampusApp.escapeHtml(r.facultyName)}</div>
+                    <div style="font-size: 0.76rem; color: var(--sc-muted);">${SmartCampusApp.escapeHtml(r.facultyCode)}</div>
+                </td>
+                <td>${statusChip(r.status)}</td>
+                ${canMark ? `
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editAttendance(${r.id})">Edit</button>
+                        ${isAdmin ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteAttendance(${r.id})">Delete</button>` : ""}
+                    </div>
+                </td>` : ""}
+            </tr>
+        `).join("");
+    }
+
+    function showForm() {
+        if (!canMark) return;
+        editingId = null;
+        document.getElementById("attendanceForm").reset();
+        document.getElementById("attendanceDate").value = new Date().toISOString().split("T")[0];
+        document.getElementById("status").value = "PRESENT";
+
+        const matchingFaculty = facultyList.find(
+            f => f.status === "ACTIVE" && f.email && currentUser.email
+                && f.email.toLowerCase() === currentUser.email.toLowerCase()
+        );
+        if (matchingFaculty) {
+            document.getElementById("facultyId").value = String(matchingFaculty.id);
+        }
+
+        document.getElementById("formTitle").textContent = "Mark Attendance";
+        document.getElementById("formSubtitle").textContent = "Select student, faculty, subject, date, and attendance status.";
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("attendanceFormPanel").classList.remove("hidden");
+    }
+
+    function hideForm() {
+        document.getElementById("attendanceFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("message");
+    }
+
+    function editAttendance(id) {
+        if (!canMark) return;
+        const r = records.find(item => item.id === id);
+        if (!r) return;
+
+        editingId = id;
+        document.getElementById("studentId").value = String(r.studentId);
+        document.getElementById("facultyId").value = String(r.facultyId);
+        document.getElementById("attendanceDate").value = r.date;
+        document.getElementById("subject").value = r.subject;
+        document.getElementById("status").value = r.status;
+
+        SmartCampusApp.hideAlert("message");
+        document.getElementById("formTitle").textContent = `Update Attendance #${r.id}`;
+        document.getElementById("formSubtitle").textContent = `Editing entry for ${r.studentName} on ${r.date}.`;
+        document.getElementById("attendanceFormPanel").classList.remove("hidden");
+        document.getElementById("attendanceFormPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("attendanceForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!canMark) return;
+        SmartCampusApp.hideAlert("message");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            studentId: Number(document.getElementById("studentId").value),
+            facultyId: Number(document.getElementById("facultyId").value),
+            date: document.getElementById("attendanceDate").value,
+            subject: document.getElementById("subject").value.trim(),
+            status: document.getElementById("status").value
+        };
+
+        const url = editingId ? `${API}/${editingId}` : API;
+        const method = editingId ? "PUT" : "POST";
+        const wasEditing = Boolean(editingId);
+
+        const saveBtn = document.getElementById("saveBtn");
+        saveBtn.disabled = true;
+        saveBtn.textContent = wasEditing ? "Updating..." : "Saving...";
+
+        try {
+            const response = await SmartCampusApp.apiFetch(url, {
+                method,
+                body: JSON.stringify(payload)
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not save attendance"));
+            }
+
+            hideForm();
+            await loadAttendanceData();
+            SmartCampusApp.showAlert(
+                "statusAlert",
+                "success",
+                wasEditing ? "Attendance record updated successfully." : "Attendance marked successfully."
+            );
+        } catch (error) {
+            SmartCampusApp.showAlert("message", "error", error.message, false);
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save Attendance";
+        }
+    });
+
+    async function deleteAttendance(id) {
+        if (!isAdmin) return;
+        if (!confirm("Are you sure you want to delete this attendance record?")) return;
+        SmartCampusApp.hideAlert("statusAlert");
+
+        try {
+            const response = await SmartCampusApp.apiFetch(`${API}/${id}`, {
+                method: "DELETE"
+            });
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(await SmartCampusApp.extractErrorMessage(response, "Could not delete attendance record"));
+            }
+
+            await loadAttendanceData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Attendance record deleted successfully.");
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

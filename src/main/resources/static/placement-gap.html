@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Preparation Gap Analyzer | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <section class="hero-banner">
+                <div>
+                    <div class="hero-eyebrow">
+                        <span class="status-dot"></span>
+                        <span id="gapHeroBadge">Placement Readiness &amp; Personalized Prep</span>
+                    </div>
+                    <h1 id="gapHeroTitle">Placement Preparation Gap Analyzer</h1>
+                    <p id="gapHeroDesc">Compare your assessed skill levels against target placement drive requirements, inspect readiness gaps, and track verified learning resources.</p>
+                </div>
+                <div class="hero-actions" id="gapHeroActions">
+                    <a href="/challenges.html" class="btn btn-light">Practice Challenges &rarr;</a>
+                    <a href="/placements.html" class="btn btn-ghost-light">Placement Drives</a>
+                    <a href="/success-center.html" class="btn btn-ghost-light">Success Center</a>
+                </div>
+            </section>
+
+            <div class="stats-grid" id="gapStatsGrid"></div>
+
+            <!-- STUDENT WORKSPACE -->
+            <div id="studentWorkspace" class="hidden">
+                <!-- Student Skill Assessment Form -->
+                <section class="panel" id="skillFormPanel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="skillFormTitle">Assess / Reassess Your Skills</h2>
+                            <p>Rate proficiency honestly on a 1–5 scale (1–2 Beginner, 3 Intermediate, 4–5 Advanced). Resource completion never auto-inflates your score — reassess when ready.</p>
+                        </div>
+                        <span class="semester-pill" id="studentSkillCountPill">0 Skills</span>
+                    </div>
+
+                    <form id="skillForm">
+                        <input type="hidden" id="skillAssessmentId">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="skillCategory">Skill Category</label>
+                                <select id="skillCategory" required>
+                                    <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                                    <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                                    <option value="DATABASE_SKILLS">Database Skills</option>
+                                    <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Problem-Solving</option>
+                                    <option value="COMMUNICATION">Communication</option>
+                                    <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="skillName">Skill Name</label>
+                                <input type="text" id="skillName" maxlength="100" required placeholder="e.g. Java, SQL, Aptitude, HTML">
+                            </div>
+                            <div class="field">
+                                <label for="proficiencyLevel">Proficiency Level (1 - 5)</label>
+                                <select id="proficiencyLevel" required>
+                                    <option value="1">1 - Beginner (Foundational)</option>
+                                    <option value="2">2 - Beginner (Developing)</option>
+                                    <option value="3" selected>3 - Intermediate (Practical)</option>
+                                    <option value="4">4 - Advanced (Proficient)</option>
+                                    <option value="5">5 - Advanced (Interview Ready)</option>
+                                </select>
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="skillNotes">Assessment Notes (Optional)</label>
+                                <input type="text" id="skillNotes" maxlength="500" placeholder="e.g. Built REST project and solved 30 SQL joins">
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="btn" id="saveSkillBtn">Save Skill Assessment</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelSkillEditBtn">Cancel Edit</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap" style="margin-top: 20px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Skill</th>
+                                <th>Category</th>
+                                <th>Proficiency (1 - 5)</th>
+                                <th>Last Assessed</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="studentSkillsBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Drive Gap Analysis -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Analyze Placement Drive Skill Gap</h2>
+                            <p>Select a placement drive to compare your current skill levels against required competencies.</p>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <select id="studentDriveSelect" style="min-width:280px;" aria-label="Select placement drive">
+                                <option value="">Loading drives...</option>
+                            </select>
+                            <button type="button" class="btn btn-sm" id="runGapAnalysisBtn">Analyze Readiness</button>
+                        </div>
+                    </div>
+
+                    <div id="gapAnalysisResultArea" style="margin-top: 18px;"></div>
+                </section>
+
+                <!-- Personalized Learning Resources Matched to Gaps -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Personalized Learning Recommendations</h2>
+                            <p>Verified resources prioritized by skill gap severity and tailored to your current level. Tracking study progress is separate from skill assessment.</p>
+                        </div>
+                        <span class="semester-pill" id="recResourceCountPill">0 Recommended</span>
+                    </div>
+                    <div id="recommendedResourcesContainer" style="margin-top: 16px;"></div>
+                </section>
+
+                <!-- Verified Resource Browser -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Verified Resource Catalogue</h2>
+                            <p>Browse active curated resources across Java, Python, C, C++, SQL, HTML, CSS, JavaScript, Aptitude, Communication, and Interviews.</p>
+                        </div>
+                        <select id="studentResourceCategoryFilter" style="width:auto;min-width:220px;" aria-label="Filter catalogue by category">
+                            <option value="">All Skill Categories</option>
+                            <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                            <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                            <option value="DATABASE_SKILLS">Database Skills</option>
+                            <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Problem-Solving</option>
+                            <option value="COMMUNICATION">Communication</option>
+                            <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                        </select>
+                    </div>
+                    <div id="studentCatalogueContainer" class="cards-grid" style="margin-top: 16px;"></div>
+                </section>
+            </div>
+
+            <!-- ADMIN & FACULTY WORKSPACE -->
+            <div id="curatorWorkspace" class="hidden">
+                <!-- Drive Skill Requirements Manager -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage Placement Drive Skill Requirements</h2>
+                            <p>Define required skills and target proficiency levels (1–5) for any placement drive.</p>
+                        </div>
+                        <select id="curatorDriveSelect" style="width:auto;min-width:300px;" aria-label="Select drive">
+                            <option value="">Loading drives...</option>
+                        </select>
+                    </div>
+
+                    <form id="requirementForm">
+                        <input type="hidden" id="requirementId">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="reqCategory">Skill Category</label>
+                                <select id="reqCategory" required>
+                                    <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                                    <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                                    <option value="DATABASE_SKILLS">Database Skills</option>
+                                    <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Problem-Solving</option>
+                                    <option value="COMMUNICATION">Communication</option>
+                                    <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="reqSkillName">Required Skill Name</label>
+                                <input type="text" id="reqSkillName" maxlength="100" required placeholder="e.g. Java, SQL, Communication">
+                            </div>
+                            <div class="field">
+                                <label for="reqLevel">Required Level (1 - 5)</label>
+                                <select id="reqLevel" required>
+                                    <option value="1">1 - Basic Awareness</option>
+                                    <option value="2">2 - Elementary</option>
+                                    <option value="3" selected>3 - Intermediate</option>
+                                    <option value="4">4 - Proficient</option>
+                                    <option value="5">5 - Advanced</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="reqMandatory">Requirement Priority</label>
+                                <select id="reqMandatory">
+                                    <option value="true">Mandatory</option>
+                                    <option value="false">Preferred</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="btn" id="saveReqBtn">Add Drive Requirement</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelReqEditBtn">Cancel Edit</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap" style="margin-top: 20px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Skill</th>
+                                <th>Category</th>
+                                <th>Required Level</th>
+                                <th>Priority</th>
+                                <th>Updated By</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="driveRequirementsBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Learning Resource Catalogue Manager -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="resourceFormTitle">Manage Verified Learning Resources</h2>
+                            <p>Curate, update, or deactivate learning resources mapped to skill categories and learner levels.</p>
+                        </div>
+                        <select id="curatorIncludeInactive" style="width:auto;min-width:190px;" aria-label="Filter active resources">
+                            <option value="true">Show Active &amp; Inactive</option>
+                            <option value="false">Active Only</option>
+                        </select>
+                    </div>
+
+                    <form id="resourceForm">
+                        <input type="hidden" id="resourceId">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="resCategory">Skill Category</label>
+                                <select id="resCategory" required>
+                                    <option value="TECHNICAL_SKILLS">Technical Skills</option>
+                                    <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
+                                    <option value="DATABASE_SKILLS">Database Skills</option>
+                                    <option value="APTITUDE_PROBLEM_SOLVING">Aptitude &amp; Problem-Solving</option>
+                                    <option value="COMMUNICATION">Communication</option>
+                                    <option value="INTERVIEW_PREPARATION">Interview Preparation</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="resTopic">Skill Topic</label>
+                                <input type="text" id="resTopic" maxlength="100" required placeholder="e.g. Java, SQL, Aptitude">
+                            </div>
+                            <div class="field">
+                                <label for="resTitle">Resource Title</label>
+                                <input type="text" id="resTitle" maxlength="180" required placeholder="Verified resource name">
+                            </div>
+                            <div class="field">
+                                <label for="resPlatform">Platform</label>
+                                <input type="text" id="resPlatform" maxlength="100" required placeholder="e.g. MDN Web Docs, Oracle Dev.java">
+                            </div>
+                            <div class="field">
+                                <label for="resType">Resource Type</label>
+                                <select id="resType" required>
+                                    <option value="TUTORIAL">Tutorial</option>
+                                    <option value="COURSE">Course</option>
+                                    <option value="DOCUMENTATION">Documentation</option>
+                                    <option value="PRACTICE">Practice</option>
+                                    <option value="VIDEO">Video</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="resLevel">Target Level</label>
+                                <select id="resLevel" required>
+                                    <option value="BEGINNER">Beginner</option>
+                                    <option value="INTERMEDIATE">Intermediate</option>
+                                    <option value="ADVANCED">Advanced</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="resCost">Verified Cost Status</label>
+                                <select id="resCost" required>
+                                    <option value="FREE">Free (Verified)</option>
+                                    <option value="PAID">Paid</option>
+                                    <option value="FREEMIUM">Freemium</option>
+                                    <option value="UNSPECIFIED">Unspecified</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="resUrl">Direct URL</label>
+                                <input type="url" id="resUrl" maxlength="500" required placeholder="https://...">
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="resDescription">Short Description</label>
+                                <textarea id="resDescription" rows="2" maxlength="1000" required placeholder="Concise overview of what the learner covers"></textarea>
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="resExercise">Practical Exercise / Challenge (Optional)</label>
+                                <input type="text" id="resExercise" maxlength="500" placeholder="Recommended hands-on coding or prep exercise">
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="btn" id="saveResourceBtn">Save Learning Resource</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelResEditBtn">Cancel Edit</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap" style="margin-top: 20px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Resource &amp; Platform</th>
+                                <th>Category / Topic</th>
+                                <th>Type / Level / Cost</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="curatorResourcesBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const CATEGORY_LABELS = {
+        TECHNICAL_SKILLS: "Technical Skills",
+        PROGRAMMING_LANGUAGES: "Programming Languages",
+        DATABASE_SKILLS: "Database Skills",
+        APTITUDE_PROBLEM_SOLVING: "Aptitude & Problem-Solving",
+        COMMUNICATION: "Communication",
+        INTERVIEW_PREPARATION: "Interview Preparation"
+    };
+
+    let currentUser = null;
+    let drives = [];
+    let studentSkills = [];
+    let currentAnalysis = null;
+    let catalogueResources = [];
+    let curatorRequirements = [];
+
+    function categoryLabel(cat) {
+        return CATEGORY_LABELS[cat] || cat;
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function severityChip(sev) {
+        if (sev === "NONE") return '<span class="status-chip active">MET</span>';
+        if (sev === "LOW") return '<span class="status-chip readonly">LOW GAP</span>';
+        if (sev === "MEDIUM") return '<span class="status-chip restricted">MEDIUM GAP</span>';
+        return '<span class="status-chip" style="background:#fde8eb;color:#b42336;">HIGH GAP</span>';
+    }
+
+    function costChip(costType) {
+        if (costType === "FREE") return '<span class="status-chip active">FREE</span>';
+        if (costType === "PAID") return '<span class="status-chip restricted">PAID</span>';
+        if (costType === "FREEMIUM") return '<span class="status-chip readonly">FREEMIUM</span>';
+        return '<span class="status-chip planned">COST UNSPECIFIED</span>';
+    }
+
+    function renderStudentStats() {
+        const readinessText = currentAnalysis && currentAnalysis.readinessPercentage !== null && currentAnalysis.readinessPercentage !== undefined
+            ? `${Number(currentAnalysis.readinessPercentage).toFixed(1)}%`
+            : "N/A";
+        const readinessNote = currentAnalysis
+            ? `${currentAnalysis.metSkillsCount} / ${currentAnalysis.totalRequiredSkills} required skills met`
+            : "Select a drive to analyze";
+
+        const recs = currentAnalysis ? (currentAnalysis.recommendedResources || []) : [];
+        const completedRecs = recs.filter(r => r.progressStatus === "COMPLETED").length;
+
+        document.getElementById("gapStatsGrid").innerHTML = [
+            buildStatCard("Assessed Skills", String(studentSkills.length), "Self-assessed competencies", "students"),
+            buildStatCard("Target Readiness", readinessText, readinessNote, "successCenter"),
+            buildStatCard("Gaps Identified", currentAnalysis ? String(currentAnalysis.gapSkillsCount) : "-", currentAnalysis ? `${currentAnalysis.missingSkillsCount} unassessed` : "Run gap analysis", "shield"),
+            buildStatCard("Resource Progress", `${completedRecs} / ${recs.length}`, "Completed matched resources", "attendance")
+        ].join("");
+    }
+
+    function renderCuratorStats() {
+        const activeCount = catalogueResources.filter(r => r.active).length;
+        document.getElementById("gapStatsGrid").innerHTML = [
+            buildStatCard("Placement Drives", String(drives.length), "Available for requirement mapping", "placement"),
+            buildStatCard("Drive Requirements", String(curatorRequirements.length), "Skills defined on selected drive", "layers"),
+            buildStatCard("Active Resources", String(activeCount), `${catalogueResources.length} total in catalogue`, "attendance"),
+            buildStatCard("Your Role", currentUser.role, "Skill & resource curator", "shield")
+        ].join("");
+    }
+
+    function renderStudentSkillsTable() {
+        document.getElementById("studentSkillCountPill").textContent =
+            `${studentSkills.length} Skill${studentSkills.length === 1 ? "" : "s"}`;
+        const tbody = document.getElementById("studentSkillsBody");
+        if (!studentSkills.length) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No skill assessments yet</h3><p>Add your current levels across Java, SQL, Aptitude, Communication, or Interviews above.</p></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = studentSkills.map(s => {
+            const pct = (s.proficiencyLevel / 5) * 100;
+            const fillClass = s.proficiencyLevel <= 2 ? "is-low" : (s.proficiencyLevel === 3 ? "is-mid" : "");
+            return `
+                <tr>
+                    <td><strong>${SmartCampusApp.escapeHtml(s.skillName)}</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(categoryLabel(s.skillCategory))}</td>
+                    <td>
+                        <div class="progress-track"><div class="progress-fill ${fillClass}" style="width:${pct}%;"></div></div>
+                        <strong>${s.proficiencyLevel} / 5</strong>
+                        <span class="field-hint">(${SmartCampusApp.escapeHtml(s.proficiencyLabel)})</span>
+                    </td>
+                    <td>${SmartCampusApp.escapeHtml(s.lastAssessedDate)}</td>
+                    <td>${s.notes ? SmartCampusApp.escapeHtml(s.notes) : '<span class="field-hint">-</span>'}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-action="edit-skill" data-id="${s.id}">Reassess</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete-skill" data-id="${s.id}">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function renderGapAnalysis(analysis) {
+        const container = document.getElementById("gapAnalysisResultArea");
+        if (!analysis) {
+            container.innerHTML = `<div class="table-state"><h3>Select a placement drive</h3><p>Choose a drive above to calculate your skill gaps and placement readiness percentage.</p></div>`;
+            return;
+        }
+        if (!analysis.requirementsAvailable) {
+            container.innerHTML = `
+                <div class="table-state">
+                    <h3>No skill requirements defined yet</h3>
+                    <p>${SmartCampusApp.escapeHtml(analysis.readinessExplanation)}</p>
+                </div>
+            `;
+            return;
+        }
+
+        const readiness = Number(analysis.readinessPercentage || 0);
+        const fillClass = readiness < 50 ? "is-low" : (readiness < 75 ? "is-mid" : "");
+
+        const rowsHtml = analysis.skillGaps.map(g => {
+            const pct = Math.min(100, Math.round(g.fulfillmentPercentage));
+            const rowFill = g.met ? "" : (g.severity === "HIGH" ? "is-low" : "is-mid");
+            return `
+                <tr>
+                    <td>
+                        <strong>${SmartCampusApp.escapeHtml(g.skillName)}</strong>
+                        ${g.mandatory ? '<div class="field-hint">Mandatory requirement</div>' : '<div class="field-hint">Preferred</div>'}
+                    </td>
+                    <td>${SmartCampusApp.escapeHtml(categoryLabel(g.skillCategory))}</td>
+                    <td>${g.missingAssessment ? '<span class="field-hint">Unassessed (0/5)</span>' : `<strong>${g.currentLevel} / 5</strong>`}</td>
+                    <td><strong>${g.requiredLevel} / 5</strong></td>
+                    <td>
+                        <div class="progress-track"><div class="progress-fill ${rowFill}" style="width:${pct}%;"></div></div>
+                        <span>${Number(g.fulfillmentPercentage).toFixed(0)}%</span>
+                    </td>
+                    <td>${severityChip(g.severity)}</td>
+                    <td style="font-size:0.84rem;">${SmartCampusApp.escapeHtml(g.recommendation)}</td>
+                </tr>
+            `;
+        }).join("");
+
+        container.innerHTML = `
+            <div class="role-context-panel" style="margin-bottom: 18px;">
+                <div style="flex:1;">
+                    <div class="role-context-title">${SmartCampusApp.escapeHtml(analysis.companyName)} &mdash; ${SmartCampusApp.escapeHtml(analysis.jobRole)}</div>
+                    <div class="role-context-text">${SmartCampusApp.escapeHtml(analysis.readinessExplanation)}</div>
+                    <div class="progress-track" style="max-width:340px;margin-top:10px;display:block;">
+                        <div class="progress-fill ${fillClass}" style="width:${Math.min(100, readiness)}%;"></div>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:1.7rem;font-weight:700;color:var(--sc-navy);">${readiness.toFixed(1)}%</div>
+                    <div class="field-hint">Placement Readiness</div>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Skill</th>
+                        <th>Category</th>
+                        <th>Current Level</th>
+                        <th>Required Level</th>
+                        <th>Fulfillment</th>
+                        <th>Gap Severity</th>
+                        <th>Action Recommendation</th>
+                    </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function renderRecommendedResources(analysis) {
+        const recs = analysis ? (analysis.recommendedResources || []) : [];
+        document.getElementById("recResourceCountPill").textContent = `${recs.length} Recommended`;
+        const container = document.getElementById("recommendedResourcesContainer");
+
+        if (!analysis || !analysis.requirementsAvailable) {
+            container.innerHTML = `<div class="table-state"><h3>Run gap analysis to see tailored resources</h3><p>Recommendations appear automatically for each skill below a selected drive's required level.</p></div>`;
+            return;
+        }
+        if (analysis.gapSkillsCount === 0) {
+            container.innerHTML = `<div class="table-state"><h3>All drive skill requirements met</h3><p>No skill gaps were detected for this drive, so no remedial resources are needed.</p></div>`;
+            return;
+        }
+        if (!recs.length) {
+            container.innerHTML = `<div class="table-state"><h3>No matching learning resources available</h3><p>No active catalogue resources currently match your specific skill gaps. Ask your faculty or administrator to add resources for these topics.</p></div>`;
+            return;
+        }
+
+        const statuses = ["NOT_STARTED", "IN_PROGRESS", "COMPLETED"];
+        container.innerHTML = `<div class="cards-grid">${recs.map(r => {
+            const opts = statuses.map(st =>
+                `<option value="${st}" ${r.progressStatus === st ? "selected" : ""}>${st.replace("_", " ")}</option>`
+            ).join("");
+            const safeUrl = SmartCampusApp.normalizeExternalUrl(r.url);
+            const openLinkHtml = safeUrl
+                ? `<a href="${SmartCampusApp.escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open Resource &rarr;</a>`
+                : `<span class="field-hint">External URL unavailable</span>`;
+            return `
+                <article class="card" style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            ${severityChip(r.gapSeverity)}
+                            ${costChip(r.costType)}
+                        </div>
+                        <div class="module-category" style="margin-top:4px;">${SmartCampusApp.escapeHtml(r.skillTopic)} &bull; ${SmartCampusApp.escapeHtml(r.resourceType)} &bull; ${SmartCampusApp.escapeHtml(r.targetLevel)}</div>
+                        <h3 style="margin:6px 0;color:var(--sc-navy);font-size:1.02rem;">${SmartCampusApp.escapeHtml(r.title)}</h3>
+                        <p style="font-size:0.84rem;color:var(--sc-muted);margin-bottom:8px;"><strong>Platform:</strong> ${SmartCampusApp.escapeHtml(r.platform)}</p>
+                        <p style="font-size:0.86rem;color:var(--sc-text);margin-bottom:8px;">${SmartCampusApp.escapeHtml(r.description)}</p>
+                        <p style="font-size:0.8rem;color:var(--sc-indigo);margin-bottom:6px;">${SmartCampusApp.escapeHtml(r.matchReason)}</p>
+                        ${r.practiceExercise ? `<div style="background:var(--sc-surface-soft);border:1px solid var(--sc-border);border-radius:8px;padding:8px 10px;font-size:0.81rem;"><strong>Practice:</strong> ${SmartCampusApp.escapeHtml(r.practiceExercise)}</div>` : ""}
+                    </div>
+                    <div style="padding-top:12px;border-top:1px solid var(--sc-border);display:grid;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            ${openLinkHtml}
+                            <span class="field-hint">${r.updatedDate ? "Updated " + SmartCampusApp.escapeHtml(r.updatedDate) : "Not started"}</span>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <select class="btn-sm" data-progress-select="${r.resourceId}" aria-label="Learning progress">
+                                ${opts}
+                            </select>
+                            <button type="button" class="btn btn-sm" data-action="save-progress" data-id="${r.resourceId}">Update</button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }).join("")}</div>`;
+    }
+
+    function renderStudentCatalogue() {
+        const filterCat = document.getElementById("studentResourceCategoryFilter").value;
+        const filtered = catalogueResources.filter(r => !filterCat || r.skillCategory === filterCat);
+        const container = document.getElementById("studentCatalogueContainer");
+        if (!filtered.length) {
+            container.innerHTML = `<div class="table-state" style="grid-column:1 / -1;"><h3>No active resources found</h3><p>Try choosing another skill category filter.</p></div>`;
+            return;
+        }
+        container.innerHTML = filtered.map(r => {
+            const safeUrl = SmartCampusApp.normalizeExternalUrl(r.url);
+            const openLinkHtml = safeUrl
+                ? `<a href="${SmartCampusApp.escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open Resource &rarr;</a>`
+                : `<span class="field-hint">External URL unavailable</span>`;
+            return `
+            <article class="card" style="padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                        <span class="semester-pill">${SmartCampusApp.escapeHtml(r.skillTopic)}</span>
+                        ${costChip(r.costType)}
+                    </div>
+                    <h3 style="font-size:0.98rem;color:var(--sc-navy);margin-bottom:4px;">${SmartCampusApp.escapeHtml(r.title)}</h3>
+                    <div class="field-hint" style="margin-bottom:6px;">${SmartCampusApp.escapeHtml(r.platform)} &bull; ${SmartCampusApp.escapeHtml(r.resourceType)} &bull; ${SmartCampusApp.escapeHtml(r.targetLevel)}</div>
+                    <p style="font-size:0.84rem;color:var(--sc-muted);">${SmartCampusApp.escapeHtml(r.description)}</p>
+                </div>
+                <div>
+                    ${openLinkHtml}
+                </div>
+            </article>
+        `;
+        }).join("");
+    }
+
+    function renderCuratorRequirements() {
+        const tbody = document.getElementById("driveRequirementsBody");
+        if (!curatorRequirements.length) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No skill requirements defined</h3><p>Add skill requirements above for the selected placement drive.</p></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = curatorRequirements.map(req => `
+            <tr>
+                <td><strong>${SmartCampusApp.escapeHtml(req.skillName)}</strong></td>
+                <td>${SmartCampusApp.escapeHtml(categoryLabel(req.skillCategory))}</td>
+                <td><strong>${req.requiredLevel} / 5</strong></td>
+                <td>${req.mandatory ? '<span class="status-chip restricted">Mandatory</span>' : '<span class="status-chip planned">Preferred</span>'}</td>
+                <td>${SmartCampusApp.escapeHtml(req.updatedBy || "-")}</td>
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-action="edit-req" data-id="${req.id}">Edit</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-action="delete-req" data-id="${req.id}">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function renderCuratorResources() {
+        const tbody = document.getElementById("curatorResourcesBody");
+        if (!catalogueResources.length) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="table-state"><h3>No learning resources in catalogue</h3><p>Add verified resources using the form above.</p></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = catalogueResources.map(r => {
+            const safeUrl = SmartCampusApp.normalizeExternalUrl(r.url);
+            const titleHtml = safeUrl
+                ? `<strong><a href="${SmartCampusApp.escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${SmartCampusApp.escapeHtml(r.title)}</a></strong>`
+                : `<strong>${SmartCampusApp.escapeHtml(r.title)}</strong>`;
+            return `
+            <tr>
+                <td>
+                    ${titleHtml}
+                    <div class="field-hint">${SmartCampusApp.escapeHtml(r.platform)}</div>
+                </td>
+                <td>
+                    <strong>${SmartCampusApp.escapeHtml(r.skillTopic)}</strong>
+                    <div class="field-hint">${SmartCampusApp.escapeHtml(categoryLabel(r.skillCategory))}</div>
+                </td>
+                <td>${SmartCampusApp.escapeHtml(r.resourceType)} &bull; ${SmartCampusApp.escapeHtml(r.targetLevel)}<div style="margin-top:4px;">${costChip(r.costType)}</div></td>
+                <td>${r.active ? '<span class="status-chip active">Active</span>' : '<span class="status-chip planned">Inactive</span>'}</td>
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-action="edit-res" data-id="${r.id}">Edit</button>
+                        <button type="button" class="btn ${r.active ? "btn-danger" : "btn-sm"} btn-sm" data-action="toggle-res" data-id="${r.id}" data-active="${!r.active}">${r.active ? "Deactivate" : "Activate"}</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        }).join("");
+    }
+
+    async function loadStudentWorkspace() {
+        const [drivesResp, skillsResp, resResp] = await Promise.all([
+            SmartCampusApp.apiFetch("/api/placement-gap/drives"),
+            SmartCampusApp.apiFetch("/api/placement-gap/skills/me"),
+            SmartCampusApp.apiFetch("/api/placement-gap/resources")
+        ]);
+        if (drivesResp.status === 401 || skillsResp.status === 401 || resResp.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
+        if (!skillsResp.ok) {
+            const msg = await SmartCampusApp.extractErrorMessage(skillsResp, "Unable to load your student skill assessments.");
+            SmartCampusApp.showAlert("statusAlert", "error", msg);
+            document.getElementById("studentWorkspace").classList.add("hidden");
+            return;
+        }
+        drives = drivesResp.ok ? await drivesResp.json() : [];
+        studentSkills = await skillsResp.json();
+        catalogueResources = resResp.ok ? await resResp.json() : [];
+
+        const driveSelect = document.getElementById("studentDriveSelect");
+        if (!drives.length) {
+            driveSelect.innerHTML = `<option value="">No placement drives created yet</option>`;
+        } else {
+            const prev = driveSelect.value;
+            driveSelect.innerHTML = drives.map(d =>
+                `<option value="${d.id}">${SmartCampusApp.escapeHtml(d.companyName)} - ${SmartCampusApp.escapeHtml(d.jobRole)} (${SmartCampusApp.escapeHtml(d.status)})</option>`
+            ).join("");
+            if (prev && drives.some(d => String(d.id) === prev)) {
+                driveSelect.value = prev;
+            }
+        }
+
+        renderStudentSkillsTable();
+        renderStudentCatalogue();
+        if (driveSelect.value) {
+            await runGapAnalysis();
+        } else {
+            renderGapAnalysis(null);
+            renderRecommendedResources(null);
+            renderStudentStats();
+        }
+    }
+
+    async function runGapAnalysis() {
+        const driveId = document.getElementById("studentDriveSelect").value;
+        if (!driveId) {
+            renderGapAnalysis(null);
+            renderRecommendedResources(null);
+            renderStudentStats();
+            return;
+        }
+        const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/analyze/${driveId}`);
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to analyze drive gap."));
+            return;
+        }
+        currentAnalysis = await resp.json();
+        renderGapAnalysis(currentAnalysis);
+        renderRecommendedResources(currentAnalysis);
+        renderStudentStats();
+    }
+
+    async function loadCuratorWorkspace() {
+        const includeInactive = document.getElementById("curatorIncludeInactive").value;
+        const [drivesResp, resResp] = await Promise.all([
+            SmartCampusApp.apiFetch("/api/placement-gap/drives"),
+            SmartCampusApp.apiFetch(`/api/placement-gap/resources?includeInactive=${encodeURIComponent(includeInactive)}`)
+        ]);
+        drives = await drivesResp.json();
+        catalogueResources = await resResp.json();
+
+        const driveSelect = document.getElementById("curatorDriveSelect");
+        if (!drives.length) {
+            driveSelect.innerHTML = `<option value="">No placement drives found</option>`;
+        } else {
+            const prev = driveSelect.value;
+            driveSelect.innerHTML = drives.map(d =>
+                `<option value="${d.id}">${SmartCampusApp.escapeHtml(d.companyName)} - ${SmartCampusApp.escapeHtml(d.jobRole)}</option>`
+            ).join("");
+            if (prev && drives.some(d => String(d.id) === prev)) {
+                driveSelect.value = prev;
+            }
+        }
+
+        renderCuratorResources();
+        if (driveSelect.value) {
+            await loadCuratorRequirements();
+        } else {
+            curatorRequirements = [];
+            renderCuratorRequirements();
+            renderCuratorStats();
+        }
+    }
+
+    async function loadCuratorRequirements() {
+        const driveId = document.getElementById("curatorDriveSelect").value;
+        if (!driveId) {
+            curatorRequirements = [];
+            renderCuratorRequirements();
+            renderCuratorStats();
+            return;
+        }
+        const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/drives/${driveId}/requirements`);
+        curatorRequirements = resp.ok ? await resp.json() : [];
+        renderCuratorRequirements();
+        renderCuratorStats();
+    }
+
+    function bindStudentEvents() {
+        const resetSkillForm = () => {
+            document.getElementById("skillForm").reset();
+            document.getElementById("skillAssessmentId").value = "";
+            document.getElementById("proficiencyLevel").value = "3";
+            document.getElementById("skillFormTitle").textContent = "Assess / Reassess Your Skills";
+            document.getElementById("saveSkillBtn").textContent = "Save Skill Assessment";
+            document.getElementById("cancelSkillEditBtn").classList.add("hidden");
+        };
+
+        document.getElementById("cancelSkillEditBtn").addEventListener("click", resetSkillForm);
+        document.getElementById("runGapAnalysisBtn").addEventListener("click", runGapAnalysis);
+        document.getElementById("studentDriveSelect").addEventListener("change", runGapAnalysis);
+        document.getElementById("studentResourceCategoryFilter").addEventListener("change", renderStudentCatalogue);
+
+        document.getElementById("skillForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            SmartCampusApp.hideAlert("statusAlert");
+            const id = document.getElementById("skillAssessmentId").value;
+            const payload = {
+                skillCategory: document.getElementById("skillCategory").value,
+                skillName: document.getElementById("skillName").value.trim(),
+                proficiencyLevel: Number(document.getElementById("proficiencyLevel").value),
+                notes: document.getElementById("skillNotes").value.trim() || null
+            };
+            const resp = await SmartCampusApp.apiFetch(
+                id ? `/api/placement-gap/skills/me/${id}` : "/api/placement-gap/skills/me",
+                { method: id ? "PUT" : "POST", body: JSON.stringify(payload) }
+            );
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save skill assessment."));
+                return;
+            }
+            resetSkillForm();
+            await loadStudentWorkspace();
+            SmartCampusApp.showAlert("statusAlert", "success", id ? "Skill reassessed and readiness recalculated." : "Skill assessment saved.");
+        });
+
+        document.getElementById("studentSkillsBody").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const id = Number(btn.getAttribute("data-id"));
+            const action = btn.getAttribute("data-action");
+            if (action === "edit-skill") {
+                const skill = studentSkills.find(s => s.id === id);
+                if (!skill) return;
+                document.getElementById("skillAssessmentId").value = skill.id;
+                document.getElementById("skillCategory").value = skill.skillCategory;
+                document.getElementById("skillName").value = skill.skillName;
+                document.getElementById("proficiencyLevel").value = String(skill.proficiencyLevel);
+                document.getElementById("skillNotes").value = skill.notes || "";
+                document.getElementById("skillFormTitle").textContent = "Reassess Skill Level";
+                document.getElementById("saveSkillBtn").textContent = "Update & Recalculate";
+                document.getElementById("cancelSkillEditBtn").classList.remove("hidden");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            } else if (action === "delete-skill") {
+                if (!window.confirm("Remove this skill assessment?")) return;
+                const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/skills/me/${id}`, { method: "DELETE" });
+                if (!resp.ok) {
+                    SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to delete skill."));
+                    return;
+                }
+                await loadStudentWorkspace();
+                SmartCampusApp.showAlert("statusAlert", "success", "Skill assessment removed.");
+            }
+        });
+
+        document.getElementById("recommendedResourcesContainer").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action='save-progress']");
+            if (!btn) return;
+            const resourceId = Number(btn.getAttribute("data-id"));
+            const select = document.querySelector(`select[data-progress-select="${resourceId}"]`);
+            const status = select ? select.value : "NOT_STARTED";
+            const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/progress/${resourceId}`, {
+                method: "PUT",
+                body: JSON.stringify({ status })
+            });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to update progress."));
+                return;
+            }
+            await runGapAnalysis();
+            SmartCampusApp.showAlert("statusAlert", "success", `Study progress saved as ${status.replace("_", " ")}. Reassess your skill level when ready to update readiness %.`);
+        });
+    }
+
+    function bindCuratorEvents() {
+        const resetReqForm = () => {
+            document.getElementById("requirementForm").reset();
+            document.getElementById("requirementId").value = "";
+            document.getElementById("reqLevel").value = "3";
+            document.getElementById("reqMandatory").value = "true";
+            document.getElementById("saveReqBtn").textContent = "Add Drive Requirement";
+            document.getElementById("cancelReqEditBtn").classList.add("hidden");
+        };
+
+        const resetResForm = () => {
+            document.getElementById("resourceForm").reset();
+            document.getElementById("resourceId").value = "";
+            document.getElementById("resCost").value = "FREE";
+            document.getElementById("resourceFormTitle").textContent = "Manage Verified Learning Resources";
+            document.getElementById("saveResourceBtn").textContent = "Save Learning Resource";
+            document.getElementById("cancelResEditBtn").classList.add("hidden");
+        };
+
+        document.getElementById("cancelReqEditBtn").addEventListener("click", resetReqForm);
+        document.getElementById("cancelResEditBtn").addEventListener("click", resetResForm);
+        document.getElementById("curatorDriveSelect").addEventListener("change", loadCuratorRequirements);
+        document.getElementById("curatorIncludeInactive").addEventListener("change", loadCuratorWorkspace);
+
+        document.getElementById("requirementForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            SmartCampusApp.hideAlert("statusAlert");
+            const driveId = document.getElementById("curatorDriveSelect").value;
+            if (!driveId) {
+                SmartCampusApp.showAlert("statusAlert", "error", "Please select a placement drive first.");
+                return;
+            }
+            const reqId = document.getElementById("requirementId").value;
+            const payload = {
+                driveId: Number(driveId),
+                skillCategory: document.getElementById("reqCategory").value,
+                skillName: document.getElementById("reqSkillName").value.trim(),
+                requiredLevel: Number(document.getElementById("reqLevel").value),
+                mandatory: document.getElementById("reqMandatory").value === "true"
+            };
+            const url = reqId ? `/api/placement-gap/requirements/${reqId}` : `/api/placement-gap/drives/${driveId}/requirements`;
+            const resp = await SmartCampusApp.apiFetch(url, {
+                method: reqId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save skill requirement."));
+                return;
+            }
+            resetReqForm();
+            await loadCuratorRequirements();
+            SmartCampusApp.showAlert("statusAlert", "success", reqId ? "Drive skill requirement updated." : "Drive skill requirement added.");
+        });
+
+        document.getElementById("driveRequirementsBody").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const id = Number(btn.getAttribute("data-id"));
+            const action = btn.getAttribute("data-action");
+            if (action === "edit-req") {
+                const req = curatorRequirements.find(r => r.id === id);
+                if (!req) return;
+                document.getElementById("requirementId").value = req.id;
+                document.getElementById("reqCategory").value = req.skillCategory;
+                document.getElementById("reqSkillName").value = req.skillName;
+                document.getElementById("reqLevel").value = String(req.requiredLevel);
+                document.getElementById("reqMandatory").value = String(req.mandatory);
+                document.getElementById("saveReqBtn").textContent = "Update Requirement";
+                document.getElementById("cancelReqEditBtn").classList.remove("hidden");
+            } else if (action === "delete-req") {
+                if (!window.confirm("Remove this skill requirement from the drive?")) return;
+                const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/requirements/${id}`, { method: "DELETE" });
+                if (!resp.ok) {
+                    SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to delete requirement."));
+                    return;
+                }
+                await loadCuratorRequirements();
+                SmartCampusApp.showAlert("statusAlert", "success", "Drive skill requirement removed.");
+            }
+        });
+
+        document.getElementById("resourceForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            SmartCampusApp.hideAlert("statusAlert");
+            const resId = document.getElementById("resourceId").value;
+            const existing = resId ? catalogueResources.find(r => r.id === Number(resId)) : null;
+            const payload = {
+                skillCategory: document.getElementById("resCategory").value,
+                skillTopic: document.getElementById("resTopic").value.trim(),
+                title: document.getElementById("resTitle").value.trim(),
+                platform: document.getElementById("resPlatform").value.trim(),
+                resourceType: document.getElementById("resType").value,
+                targetLevel: document.getElementById("resLevel").value,
+                costType: document.getElementById("resCost").value,
+                url: document.getElementById("resUrl").value.trim(),
+                description: document.getElementById("resDescription").value.trim(),
+                practiceExercise: document.getElementById("resExercise").value.trim() || null,
+                active: existing ? existing.active : true
+            };
+            const url = resId ? `/api/placement-gap/resources/${resId}` : "/api/placement-gap/resources";
+            const resp = await SmartCampusApp.apiFetch(url, {
+                method: resId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save resource."));
+                return;
+            }
+            resetResForm();
+            await loadCuratorWorkspace();
+            SmartCampusApp.showAlert("statusAlert", "success", resId ? "Learning resource updated." : "Learning resource added.");
+        });
+
+        document.getElementById("curatorResourcesBody").addEventListener("click", async e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const id = Number(btn.getAttribute("data-id"));
+            const action = btn.getAttribute("data-action");
+            if (action === "edit-res") {
+                const res = catalogueResources.find(r => r.id === id);
+                if (!res) return;
+                document.getElementById("resourceId").value = res.id;
+                document.getElementById("resCategory").value = res.skillCategory;
+                document.getElementById("resTopic").value = res.skillTopic;
+                document.getElementById("resTitle").value = res.title;
+                document.getElementById("resPlatform").value = res.platform;
+                document.getElementById("resType").value = res.resourceType;
+                document.getElementById("resLevel").value = res.targetLevel;
+                document.getElementById("resCost").value = res.costType;
+                document.getElementById("resUrl").value = res.url;
+                document.getElementById("resDescription").value = res.description;
+                document.getElementById("resExercise").value = res.practiceExercise || "";
+                document.getElementById("resourceFormTitle").textContent = "Edit Learning Resource";
+                document.getElementById("saveResourceBtn").textContent = "Update Resource";
+                document.getElementById("cancelResEditBtn").classList.remove("hidden");
+            } else if (action === "toggle-res") {
+                const active = btn.getAttribute("data-active") === "true";
+                const resp = await SmartCampusApp.apiFetch(`/api/placement-gap/resources/${id}/active?active=${active}`, {
+                    method: "PATCH"
+                });
+                if (!resp.ok) {
+                    SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to change resource status."));
+                    return;
+                }
+                await loadCuratorWorkspace();
+                SmartCampusApp.showAlert("statusAlert", "success", active ? "Resource activated." : "Resource deactivated.");
+            }
+        });
+    }
+
+    async function init() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        const isStudent = currentUser.role === "STUDENT";
+        SmartCampusApp.renderShell({
+            activePage: "placement-gap",
+            title: "Placement Preparation Gap Analyzer",
+            subtitle: isStudent
+                ? "Assess your skills, measure drive readiness, and follow verified learning resources."
+                : "Define placement drive skill requirements and curate verified learning resources.",
+            breadcrumb: "Placement Gap Prep",
+            user: currentUser
+        });
+
+        if (isStudent) {
+            document.getElementById("studentWorkspace").classList.remove("hidden");
+            bindStudentEvents();
+            await loadStudentWorkspace();
+        } else {
+            document.getElementById("gapHeroTitle").textContent = "Drive Skill Requirements & Resource Catalogue";
+            document.getElementById("gapHeroDesc").textContent = "Set target skill levels for campus placement drives and manage the verified learning resource library.";
+            if (currentUser.role === "FACULTY") {
+                document.getElementById("gapHeroActions").innerHTML = `<a href="/index.html" class="btn btn-light">Dashboard &rarr;</a>`;
+            }
+            document.getElementById("curatorWorkspace").classList.remove("hidden");
+            bindCuratorEvents();
+            await loadCuratorWorkspace();
+        }
+    }
+
+    init().catch(err => SmartCampusApp.showAlert("statusAlert", "error", err.message || "Failed to load Placement Gap Analyzer."));
+</script>
+</body>
+</html>

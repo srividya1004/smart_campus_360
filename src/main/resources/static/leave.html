@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Management | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <section class="hero-banner">
+                <div>
+                    <div class="hero-eyebrow">
+                        <span class="status-dot"></span>
+                        <span id="leaveHeroBadge">Leave &amp; Timetable Impact</span>
+                    </div>
+                    <h1 id="leaveHeroTitle">Leave Application Management</h1>
+                    <p id="leaveHeroDesc">Submit leave requests, run a pre-submission Smart Timetable &amp; Attendance Impact Check, and track approval status.</p>
+                </div>
+                <div class="hero-actions">
+                    <a href="/timetable.html" class="btn btn-light">View Timetable &rarr;</a>
+                    <a href="/index.html" class="btn btn-ghost-light">Dashboard</a>
+                </div>
+            </section>
+
+            <div class="stats-grid" id="leaveStats"></div>
+
+            <!-- Applicant Form + Smart Impact Checker (Student & Faculty) -->
+            <section class="panel hidden" id="applicantFormPanel">
+                <div class="panel-header">
+                    <div>
+                        <h2 id="leaveFormTitle">Apply for Leave &amp; Check Impact</h2>
+                        <p>Preview scheduled classes and projected attendance before submitting. Pending requests can still be edited or withdrawn.</p>
+                    </div>
+                    <span class="semester-pill" id="applicantRolePill">Applicant</span>
+                </div>
+
+                <form id="leaveForm">
+                    <input type="hidden" id="leaveId">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="leaveStartDate">Start Date</label>
+                            <input type="date" id="leaveStartDate" required>
+                        </div>
+                        <div class="field">
+                            <label for="leaveEndDate">End Date</label>
+                            <input type="date" id="leaveEndDate" required>
+                        </div>
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <label for="leaveReason">Reason for Leave</label>
+                            <textarea id="leaveReason" rows="3" maxlength="1000" required placeholder="State clear academic, medical, or personal reason"></textarea>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="btn btn-outline" id="checkImpactBtn">Check Timetable &amp; Attendance Impact</button>
+                        <button type="submit" class="btn" id="submitLeaveBtn">Submit Leave Application</button>
+                        <button type="button" class="btn btn-secondary hidden" id="cancelEditBtn">Cancel Edit</button>
+                    </div>
+                </form>
+
+                <!-- Smart Leave Impact Output -->
+                <div id="impactResultPanel" class="hidden" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--sc-border);">
+                    <div class="role-context-panel" id="impactSummaryBox" style="margin-bottom: 16px;">
+                        <div>
+                            <div class="role-context-title">Smart Leave Impact Prediction</div>
+                            <div class="role-context-text" id="impactSummaryText"></div>
+                        </div>
+                        <span id="impactStatusBadge" class="status-chip readonly">Preview</span>
+                    </div>
+
+                    <div id="impactMetricsRow" class="stats-grid" style="margin-bottom: 16px;"></div>
+
+                    <div class="table-wrap" id="affectedClassesWrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Subject</th>
+                                <th>Cohort</th>
+                                <th>Room</th>
+                                <th>Time</th>
+                            </tr>
+                            </thead>
+                            <tbody id="affectedClassesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Admin Review Panel -->
+            <section class="panel hidden" id="adminReviewPanel">
+                <div class="panel-header">
+                    <div>
+                        <h2 id="reviewPanelTitle">Review Pending Leave Request</h2>
+                        <p>Approve or reject pending applications with optional administrative remarks. Reviewed applications become immutable.</p>
+                    </div>
+                </div>
+                <form id="reviewForm">
+                    <input type="hidden" id="reviewLeaveId">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label>Applicant</label>
+                            <input type="text" id="reviewApplicantInfo" readonly>
+                        </div>
+                        <div class="field">
+                            <label>Requested Window</label>
+                            <input type="text" id="reviewDateWindow" readonly>
+                        </div>
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <label for="reviewRemarks">Admin Remarks (Optional)</label>
+                            <input type="text" id="reviewRemarks" maxlength="500" placeholder="Reason for approval or rejection">
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="btn" id="approveBtn">Approve Leave</button>
+                        <button type="button" class="btn btn-danger" id="rejectBtn">Reject Leave</button>
+                        <button type="button" class="btn btn-secondary" id="closeReviewBtn">Cancel</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Applications List -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 id="leaveTableTitle">Leave Applications</h2>
+                        <p id="leaveTableSubtitle">Real-time status tracked in MySQL.</p>
+                    </div>
+                </div>
+
+                <div class="panel-toolbar" style="margin-top: 16px;">
+                    <div class="search-box">
+                        <input type="search" id="leaveSearchInput" placeholder="Search by applicant, reason, or remarks...">
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <select id="statusFilterSelect" style="width:auto;min-width:170px;" aria-label="Filter by status">
+                            <option value="">All Statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="APPROVED">APPROVED</option>
+                            <option value="REJECTED">REJECTED</option>
+                        </select>
+                        <span class="semester-pill" id="leaveCountPill">0 Requests</span>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Applicant</th>
+                            <th>Leave Dates</th>
+                            <th>Reason</th>
+                            <th>Applied</th>
+                            <th>Status</th>
+                            <th>Review &amp; Remarks</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="leavesTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    let currentUser = null;
+    let leaves = [];
+
+    function statusChip(status) {
+        if (status === "APPROVED") return '<span class="status-chip active">APPROVED</span>';
+        if (status === "REJECTED") return '<span class="status-chip" style="background:#fde8eb;color:#b42336;">REJECTED</span>';
+        return '<span class="status-chip restricted">PENDING</span>';
+    }
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function renderStats() {
+        const pending = leaves.filter(l => l.status === "PENDING").length;
+        const approved = leaves.filter(l => l.status === "APPROVED").length;
+        const rejected = leaves.filter(l => l.status === "REJECTED").length;
+        document.getElementById("leaveStats").innerHTML = [
+            buildStatCard("Total Requests", String(leaves.length), currentUser.role === "ADMIN" ? "All campus submissions" : "Your leave history", "leave"),
+            buildStatCard("Pending Review", String(pending), "Awaiting admin decision", "alert"),
+            buildStatCard("Approved", String(approved), "Granted leave requests", "check"),
+            buildStatCard("Rejected", String(rejected), "Declined leave requests", "shield")
+        ].join("");
+    }
+
+    function renderLeavesTable() {
+        const tbody = document.getElementById("leavesTableBody");
+        const query = (document.getElementById("leaveSearchInput").value || "").trim().toLowerCase();
+        const filtered = leaves.filter(l => {
+            if (!query) return true;
+            return (l.applicantName && l.applicantName.toLowerCase().includes(query))
+                || (l.applicantUsername && l.applicantUsername.toLowerCase().includes(query))
+                || (l.reason && l.reason.toLowerCase().includes(query))
+                || (l.adminRemarks && l.adminRemarks.toLowerCase().includes(query));
+        });
+
+        document.getElementById("leaveCountPill").textContent =
+            `${filtered.length} Request${filtered.length === 1 ? "" : "s"}`;
+
+        if (!filtered.length) {
+            tbody.innerHTML = `<tr><td colspan="7"><div class="table-state"><h3>No leave applications found</h3><p>Submit a leave application above or adjust your status filter.</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(l => {
+            const reviewText = l.reviewedByName
+                ? `<strong>${SmartCampusApp.escapeHtml(l.reviewedByName)}</strong> (${SmartCampusApp.escapeHtml(l.reviewDate)})${l.adminRemarks ? `<div class="field-hint">${SmartCampusApp.escapeHtml(l.adminRemarks)}</div>` : ""}`
+                : `<span class="field-hint">Not yet reviewed</span>`;
+
+            let actionsHtml = `<span class="field-hint">Locked (Reviewed)</span>`;
+            if (l.status === "PENDING") {
+                if (currentUser.role === "ADMIN") {
+                    actionsHtml = `
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-sm" data-action="open-review" data-id="${l.id}">Review</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${l.id}">Delete</button>
+                        </div>
+                    `;
+                } else {
+                    actionsHtml = `
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-action="edit" data-id="${l.id}">Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${l.id}">Withdraw</button>
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                <tr>
+                    <td>
+                        <strong>${SmartCampusApp.escapeHtml(l.applicantName || l.applicantUsername)}</strong>
+                        <div class="field-hint">@${SmartCampusApp.escapeHtml(l.applicantUsername)} • ${SmartCampusApp.escapeHtml(l.applicantRole)}</div>
+                    </td>
+                    <td>
+                        <strong>${SmartCampusApp.escapeHtml(l.startDate)} &rarr; ${SmartCampusApp.escapeHtml(l.endDate)}</strong>
+                        <div class="field-hint">${SmartCampusApp.escapeHtml(l.totalDays)} day(s)</div>
+                    </td>
+                    <td>${SmartCampusApp.escapeHtml(l.reason)}</td>
+                    <td>${SmartCampusApp.escapeHtml(l.appliedDate)}</td>
+                    <td>${statusChip(l.status)}</td>
+                    <td>${reviewText}</td>
+                    <td>${actionsHtml}</td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function renderImpactResult(impact) {
+        document.getElementById("impactResultPanel").classList.remove("hidden");
+        const box = document.getElementById("impactSummaryBox");
+        document.getElementById("impactSummaryText").textContent = impact.summaryMessage || "";
+
+        const badge = document.getElementById("impactStatusBadge");
+        if (impact.belowThresholdWarning) {
+            box.style.borderLeftColor = "var(--sc-danger)";
+            badge.className = "status-chip";
+            badge.style.background = "#fde8eb";
+            badge.style.color = "#b42336";
+            badge.textContent = "Below 75% Warning";
+        } else {
+            box.style.borderLeftColor = "var(--sc-violet)";
+            badge.removeAttribute("style");
+            badge.className = "status-chip active";
+            badge.textContent = impact.timetableAvailable ? "Impact Calculated" : "Partial Data";
+        }
+
+        const metrics = [
+            buildStatCard("Requested Days", String(impact.requestedDays), `${impact.startDate} to ${impact.endDate}`, "timetable"),
+            buildStatCard("Affected Classes", impact.timetableAvailable ? String(impact.affectedClassCount) : "N/A", impact.timetableAvailable ? "Matched in timetable" : "No timetable found", "exams")
+        ];
+
+        if (impact.applicantRole === "STUDENT") {
+            metrics.push(buildStatCard(
+                "Current Attendance",
+                impact.attendanceAvailable ? `${Number(impact.currentAttendancePercentage).toFixed(2)}%` : "Unavailable",
+                impact.attendanceAvailable ? `${impact.currentAttendedClasses} / ${impact.currentTotalClasses} classes` : "No attendance data",
+                "attendance"
+            ));
+            metrics.push(buildStatCard(
+                "Projected Attendance",
+                impact.projectedAttendancePercentage !== null && impact.projectedAttendancePercentage !== undefined
+                    ? `${Number(impact.projectedAttendancePercentage).toFixed(2)}%`
+                    : "Unavailable",
+                impact.belowThresholdWarning ? "Falls below 75% requirement" : "Prediction only (no auto-absent)",
+                "shield"
+            ));
+        }
+
+        document.getElementById("impactMetricsRow").innerHTML = metrics.join("");
+
+        const classes = impact.affectedClasses || [];
+        const tbody = document.getElementById("affectedClassesBody");
+        if (!classes.length) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No scheduled classes affected</h3><p>No matching timetable entries fall within these dates.</p></div></td></tr>`;
+        } else {
+            tbody.innerHTML = classes.map(c => `
+                <tr>
+                    <td>${SmartCampusApp.escapeHtml(c.date)}</td>
+                    <td>${SmartCampusApp.escapeHtml(c.dayOfWeek)}</td>
+                    <td><strong>${SmartCampusApp.escapeHtml(c.subject)}</strong></td>
+                    <td>${SmartCampusApp.escapeHtml(c.department)} Sem ${SmartCampusApp.escapeHtml(c.semester)} (${SmartCampusApp.escapeHtml(c.section)})</td>
+                    <td>${SmartCampusApp.escapeHtml(c.classroom)}</td>
+                    <td>${SmartCampusApp.escapeHtml(c.startTime)} - ${SmartCampusApp.escapeHtml(c.endTime)}</td>
+                </tr>
+            `).join("");
+        }
+    }
+
+    function resetApplicantForm() {
+        document.getElementById("leaveForm").reset();
+        document.getElementById("leaveId").value = "";
+        document.getElementById("leaveFormTitle").textContent = "Apply for Leave & Check Impact";
+        document.getElementById("submitLeaveBtn").textContent = "Submit Leave Application";
+        document.getElementById("cancelEditBtn").classList.add("hidden");
+    }
+
+    async function loadLeaves() {
+        const status = document.getElementById("statusFilterSelect").value;
+        const url = status ? `/api/leaves?status=${encodeURIComponent(status)}` : "/api/leaves";
+        const resp = await SmartCampusApp.apiFetch(url);
+        if (resp.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to load leave applications."));
+            return;
+        }
+        leaves = await resp.json();
+        renderStats();
+        renderLeavesTable();
+    }
+
+    async function handleImpactCheck() {
+        SmartCampusApp.hideAlert("statusAlert");
+        const startDate = document.getElementById("leaveStartDate").value;
+        const endDate = document.getElementById("leaveEndDate").value;
+        if (!startDate || !endDate) {
+            SmartCampusApp.showAlert("statusAlert", "error", "Please select both start date and end date before checking impact.");
+            return;
+        }
+        const resp = await SmartCampusApp.apiFetch("/api/leaves/impact-check", {
+            method: "POST",
+            body: JSON.stringify({ startDate, endDate })
+        });
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to run impact check."));
+            return;
+        }
+        const impact = await resp.json();
+        renderImpactResult(impact);
+    }
+
+    async function submitLeave(event) {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("statusAlert");
+        const id = document.getElementById("leaveId").value;
+        const payload = {
+            startDate: document.getElementById("leaveStartDate").value,
+            endDate: document.getElementById("leaveEndDate").value,
+            reason: document.getElementById("leaveReason").value.trim()
+        };
+        const url = id ? `/api/leaves/${id}` : "/api/leaves";
+        const method = id ? "PUT" : "POST";
+        const resp = await SmartCampusApp.apiFetch(url, {
+            method,
+            body: JSON.stringify(payload)
+        });
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to save leave application."));
+            return;
+        }
+        resetApplicantForm();
+        await loadLeaves();
+        SmartCampusApp.showAlert("statusAlert", "success", id ? "Pending leave application updated." : "Leave application submitted successfully.");
+    }
+
+    async function submitReview(decision) {
+        SmartCampusApp.hideAlert("statusAlert");
+        const id = document.getElementById("reviewLeaveId").value;
+        const remarks = document.getElementById("reviewRemarks").value.trim();
+        const resp = await SmartCampusApp.apiFetch(`/api/leaves/${id}/review`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: decision, adminRemarks: remarks || null })
+        });
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Failed to review leave application."));
+            return;
+        }
+        document.getElementById("adminReviewPanel").classList.add("hidden");
+        document.getElementById("reviewForm").reset();
+        await loadLeaves();
+        SmartCampusApp.showAlert("statusAlert", "success", `Leave application marked ${decision}.`);
+    }
+
+    async function handleTableClick(event) {
+        const btn = event.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = Number(btn.getAttribute("data-id"));
+        const action = btn.getAttribute("data-action");
+        const item = leaves.find(l => l.id === id);
+        if (!item) return;
+
+        if (action === "edit") {
+            document.getElementById("leaveId").value = item.id;
+            document.getElementById("leaveStartDate").value = item.startDate;
+            document.getElementById("leaveEndDate").value = item.endDate;
+            document.getElementById("leaveReason").value = item.reason;
+            document.getElementById("leaveFormTitle").textContent = "Edit Pending Leave Application";
+            document.getElementById("submitLeaveBtn").textContent = "Update Leave Application";
+            document.getElementById("cancelEditBtn").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (action === "open-review") {
+            document.getElementById("reviewLeaveId").value = item.id;
+            document.getElementById("reviewApplicantInfo").value =
+                `${item.applicantName || item.applicantUsername} (${item.applicantRole})`;
+            document.getElementById("reviewDateWindow").value =
+                `${item.startDate} to ${item.endDate} (${item.totalDays} day(s))`;
+            document.getElementById("reviewRemarks").value = "";
+            document.getElementById("adminReviewPanel").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (action === "delete") {
+            if (!window.confirm("Withdraw/delete this pending leave application?")) return;
+            const resp = await SmartCampusApp.apiFetch(`/api/leaves/${id}`, { method: "DELETE" });
+            if (!resp.ok) {
+                SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to delete leave application."));
+                return;
+            }
+            await loadLeaves();
+            SmartCampusApp.showAlert("statusAlert", "success", "Pending leave application removed.");
+        }
+    }
+
+    async function init() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        SmartCampusApp.renderShell({
+            activePage: "leave",
+            title: "Leave Management",
+            subtitle: currentUser.role === "ADMIN"
+                ? "Review, approve, or reject pending student and faculty leave applications."
+                : "Predict affected classes and submit leave applications securely.",
+            breadcrumb: "Leave Management",
+            user: currentUser
+        });
+
+        if (currentUser.role === "ADMIN") {
+            document.getElementById("leaveHeroTitle").textContent = "Leave Approval Queue";
+            document.getElementById("leaveHeroDesc").textContent = "Review student and faculty leave applications, record administrative remarks, and preserve audit history.";
+            document.getElementById("leaveTableTitle").textContent = "All Campus Leave Applications";
+            document.getElementById("leaveTableSubtitle").textContent = "Approve or reject pending requests.";
+            document.getElementById("approveBtn").addEventListener("click", () => submitReview("APPROVED"));
+            document.getElementById("rejectBtn").addEventListener("click", () => submitReview("REJECTED"));
+            document.getElementById("closeReviewBtn").addEventListener("click", () => {
+                document.getElementById("adminReviewPanel").classList.add("hidden");
+            });
+        } else {
+            document.getElementById("applicantFormPanel").classList.remove("hidden");
+            document.getElementById("applicantRolePill").textContent = currentUser.role;
+            document.getElementById("leaveTableTitle").textContent = "My Leave Applications";
+            document.getElementById("leaveTableSubtitle").textContent = "Only pending applications can be edited or withdrawn.";
+            document.getElementById("checkImpactBtn").addEventListener("click", handleImpactCheck);
+            document.getElementById("leaveForm").addEventListener("submit", submitLeave);
+            document.getElementById("cancelEditBtn").addEventListener("click", resetApplicantForm);
+        }
+
+        document.getElementById("statusFilterSelect").addEventListener("change", loadLeaves);
+        document.getElementById("leaveSearchInput").addEventListener("input", renderLeavesTable);
+        document.getElementById("leavesTableBody").addEventListener("click", handleTableClick);
+
+        await loadLeaves();
+    }
+
+    init().catch(err => SmartCampusApp.showAlert("statusAlert", "error", err.message || "Failed to load Leave Management."));
+</script>
+</body>
+</html>
