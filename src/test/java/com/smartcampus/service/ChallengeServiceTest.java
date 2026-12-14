@@ -21,8 +21,10 @@ import com.smartcampus.entity.SkillLevelLabel;
 import com.smartcampus.entity.Student;
 import com.smartcampus.entity.StudentBadge;
 import com.smartcampus.entity.User;
+import com.smartcampus.repository.ChallengeAttemptAnswerRepository;
 import com.smartcampus.repository.ChallengeAttemptRepository;
 import com.smartcampus.repository.ChallengeQuestionRepository;
+import com.smartcampus.repository.RoleGapAssessmentRepository;
 import com.smartcampus.repository.SkillChallengeRepository;
 import com.smartcampus.repository.StudentBadgeRepository;
 import com.smartcampus.repository.StudentRepository;
@@ -62,6 +64,9 @@ class ChallengeServiceTest {
     private ChallengeAttemptRepository attemptRepository;
 
     @Mock
+    private ChallengeAttemptAnswerRepository attemptAnswerRepository;
+
+    @Mock
     private StudentBadgeRepository badgeRepository;
 
     @Mock
@@ -72,6 +77,9 @@ class ChallengeServiceTest {
 
     @Mock
     private StudentSkillAssessmentRepository skillAssessmentRepository;
+
+    @Mock
+    private RoleGapAssessmentRepository roleGapAssessmentRepository;
 
     @Mock
     private PlacementGapService placementGapService;

@@ -45,7 +45,7 @@ class FacultyControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminCanReadAllFaculty() throws Exception {
-        when(facultyService.getAllFaculty()).thenReturn(List.of(sampleDto(1L)));
+        when(facultyService.getAllFaculty(any())).thenReturn(List.of(sampleDto(1L)));
 
         mockMvc.perform(get("/api/faculty"))
                 .andExpect(status().isOk())
@@ -55,12 +55,16 @@ class FacultyControllerTest {
 
     @Test
     @WithMockUser(roles = "FACULTY")
-    void facultyCanReadFacultyDirectory() throws Exception {
-        when(facultyService.getAllFaculty()).thenReturn(List.of(sampleDto(1L)));
+    void facultyCanReadOwnProfileButCannotListFacultyDirectory() throws Exception {
+        when(facultyService.getMyProfile(any())).thenReturn(sampleDto(1L));
 
         mockMvc.perform(get("/api/faculty"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        mockMvc.perform(get("/api/faculty/me"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Dr. Meera Nair"));
+                .andExpect(jsonPath("$.name").value("Dr. Meera Nair"));
     }
 
     @Test
@@ -99,9 +103,9 @@ class FacultyControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminCanCreateUpdateAndDeleteFaculty() throws Exception {
-        when(facultyService.createFaculty(any(FacultyDto.class))).thenReturn(sampleDto(5L));
-        when(facultyService.updateFaculty(eq(5L), any(FacultyDto.class))).thenReturn(sampleDto(5L));
-        doNothing().when(facultyService).deleteFaculty(5L);
+        when(facultyService.createFaculty(any(FacultyDto.class), any())).thenReturn(sampleDto(5L));
+        when(facultyService.updateFaculty(eq(5L), any(FacultyDto.class), any())).thenReturn(sampleDto(5L));
+        doNothing().when(facultyService).deleteFaculty(eq(5L), any());
 
         mockMvc.perform(post("/api/faculty")
                         .with(csrf())
@@ -132,7 +136,7 @@ class FacultyControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.facultyId").exists())
                 .andExpect(jsonPath("$.fieldErrors.email").exists());
 
-        when(facultyService.createFaculty(any(FacultyDto.class)))
+        when(facultyService.createFaculty(any(FacultyDto.class), any()))
                 .thenThrow(new ConflictException("Faculty ID already exists"));
 
         mockMvc.perform(post("/api/faculty")
@@ -146,7 +150,7 @@ class FacultyControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void getMissingFacultyReturns404Json() throws Exception {
-        when(facultyService.getFacultyById(404L))
+        when(facultyService.getFacultyById(eq(404L), any()))
                 .thenThrow(new ResourceNotFoundException("Faculty member not found with id: 404"));
 
         mockMvc.perform(get("/api/faculty/404"))

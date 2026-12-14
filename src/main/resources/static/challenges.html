@@ -29,7 +29,7 @@
                 </div>
                 <div class="hero-actions" id="challengeHeroActions">
                     <a href="/placement-gap.html" class="btn btn-light">Gap Analyzer &amp; Prep &rarr;</a>
-                    <a href="/placements.html" class="btn btn-ghost-light">Placement Drives</a>
+                    <a href="/success-center.html" class="btn btn-ghost-light">Success Center</a>
                 </div>
             </section>
 
@@ -77,16 +77,16 @@
                     <div id="playerBody" style="margin-top: 18px;"></div>
                 </section>
 
-                <!-- Personalized Practice Linked to Placement Gap Analyzer -->
+                <!-- Personalized Practice Linked to Role Gap Analyzer -->
                 <section class="panel">
                     <div class="panel-header">
                         <div>
                             <h2>Personalized Challenges (Gap-Analyzer Driven)</h2>
-                            <p>Challenges prioritized by your Placement Gap Analyzer weak skills, drive requirements, and recent challenge accuracy.</p>
+                            <p>Challenges prioritized by your Role Gap Analyzer skill gaps and recent challenge accuracy.</p>
                         </div>
                         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                            <select id="personalizedDriveSelect" style="min-width:260px;" aria-label="Target placement drive">
-                                <option value="">Based on all skills &amp; attempt history</option>
+                            <select id="personalizedRoleSelect" style="min-width:260px;" aria-label="Target job role">
+                                <option value="">Based on latest role assessment &amp; history</option>
                             </select>
                             <button type="button" class="btn btn-sm" id="refreshPersonalizedBtn">Update Mix</button>
                         </div>
@@ -94,14 +94,17 @@
                     <div id="personalizedGrid" class="cards-grid" style="margin-top: 16px;"></div>
                 </section>
 
-                <!-- All Active Challenges Catalogue -->
+                <!-- Topic-Organized Challenges Catalogue -->
                 <section class="panel">
                     <div class="panel-header">
                         <div>
-                            <h2>All Skill &amp; Coding Challenges</h2>
-                            <p>Note: Coding exercises use structured answer/expected-output verification without executing untrusted server code.</p>
+                            <h2>Browse Skill &amp; Coding Challenges by Topic</h2>
+                            <p>Select a topic to practice relevant MCQ quizzes and output-prediction coding exercises.</p>
                         </div>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <select id="filterTopic" style="width:auto;min-width:170px;" aria-label="Filter by topic">
+                                <option value="">All Topics</option>
+                            </select>
                             <select id="filterCategory" style="width:auto;min-width:185px;" aria-label="Filter by category">
                                 <option value="">All Categories</option>
                                 <option value="PROGRAMMING_LANGUAGES">Programming Languages</option>
@@ -124,6 +127,7 @@
                             </select>
                         </div>
                     </div>
+                    <div id="topicPillsBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;"></div>
                     <div id="allChallengesGrid" class="cards-grid" style="margin-top: 16px;"></div>
                 </section>
 
@@ -180,8 +184,9 @@
                                 <th>Difficulty</th>
                                 <th>Score &amp; Accuracy</th>
                                 <th>XP Earned</th>
-                                <th>Date</th>
+                                <th>Submitted</th>
                                 <th>Status</th>
+                                <th>Review</th>
                             </tr>
                             </thead>
                             <tbody id="attemptHistoryBody"></tbody>
@@ -388,6 +393,7 @@
 
     let currentUser = null;
     let studentDashboard = null;
+    let topicGroups = [];
     let allChallenges = [];
     let personalizedList = [];
     let leaderboard = [];
@@ -518,18 +524,45 @@
         ).join("");
     }
 
+    function renderTopicControls() {
+        const topicSel = document.getElementById("filterTopic");
+        const bar = document.getElementById("topicPillsBar");
+        const currentTopic = topicSel.value;
+        topicSel.innerHTML = `<option value="">All Topics (${allChallenges.length})</option>` +
+            topicGroups.map(g => `<option value="${SmartCampusApp.escapeHtml(g.topic)}">${SmartCampusApp.escapeHtml(g.topic)} (${g.challengeCount})</option>`).join("");
+        if (currentTopic) {
+            topicSel.value = currentTopic;
+        }
+
+        const pillStyle = active => active
+            ? "background:var(--sc-indigo);color:#fff;border-color:var(--sc-indigo);"
+            : "background:var(--sc-surface-soft);color:var(--sc-navy);border-color:var(--sc-border);";
+
+        bar.innerHTML = [
+            `<button type="button" class="btn btn-outline btn-sm" data-select-topic="" style="${pillStyle(!currentTopic)}">All Topics (${allChallenges.length})</button>`,
+            ...topicGroups.map(g =>
+                `<button type="button" class="btn btn-outline btn-sm" data-select-topic="${SmartCampusApp.escapeHtml(g.topic)}" style="${pillStyle(currentTopic.toLowerCase() === g.topic.toLowerCase())}">${SmartCampusApp.escapeHtml(g.topic)} &bull; ${g.challengeCount} (${g.questionCount} Qs)</button>`
+            )
+        ].join("");
+    }
+
     function renderAllChallenges() {
+        const selectedTopic = document.getElementById("filterTopic").value;
         const cat = document.getElementById("filterCategory").value;
         const diff = document.getElementById("filterDifficulty").value;
         const type = document.getElementById("filterType").value;
         const filtered = allChallenges.filter(c =>
-            (!cat || c.skillCategory === cat)
+            (!selectedTopic || c.skillTopic.toLowerCase() === selectedTopic.toLowerCase())
+            && (!cat || c.skillCategory === cat)
             && (!diff || c.difficulty === diff)
             && (!type || c.challengeType === type)
         );
         const grid = document.getElementById("allChallengesGrid");
         if (!filtered.length) {
-            grid.innerHTML = `<div class="table-state" style="grid-column:1 / -1;"><h3>No challenges match these filters</h3><p>Try clearing one of the category, difficulty, or type filters.</p></div>`;
+            const msg = selectedTopic
+                ? `No challenges available for this topic`
+                : `No challenges match these filters`;
+            grid.innerHTML = `<div class="table-state" style="grid-column:1 / -1;"><h3>${SmartCampusApp.escapeHtml(msg)}</h3><p>Try choosing another topic or clearing a filter.</p></div>`;
             return;
         }
         grid.innerHTML = filtered.map(c => renderChallengeCard(c, "")).join("");
@@ -559,19 +592,25 @@
         document.getElementById("attemptCountPill").textContent = `${attempts.length} Attempt${attempts.length === 1 ? "" : "s"}`;
         const tbody = document.getElementById("attemptHistoryBody");
         if (!attempts.length) {
-            tbody.innerHTML = `<tr><td colspan="7"><div class="table-state"><h3>No attempts recorded yet</h3><p>Your private challenge attempts and scores will appear here.</p></div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8"><div class="table-state"><h3>No attempts recorded yet</h3><p>Your private challenge attempts and scores will appear here.</p></div></td></tr>`;
         } else {
-            tbody.innerHTML = attempts.map(a => `
+            tbody.innerHTML = attempts.map(a => {
+                const ts = a.submittedAt ? new Date(a.submittedAt).toLocaleString(undefined, {
+                    year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+                }) : a.submittedDate;
+                return `
                 <tr>
                     <td><strong>${SmartCampusApp.escapeHtml(a.challengeTitle)}</strong></td>
                     <td>${SmartCampusApp.escapeHtml(categoryLabel(a.skillCategory))} &bull; ${SmartCampusApp.escapeHtml(a.skillTopic)}</td>
                     <td>${difficultyBadge(a.difficulty)}</td>
                     <td><strong>${a.scoreEarned} / ${a.maxScore}</strong> (${Number(a.accuracyPercentage).toFixed(1)}%)</td>
                     <td><strong>+${a.xpAwarded} XP</strong></td>
-                    <td>${SmartCampusApp.escapeHtml(a.submittedDate)}</td>
+                    <td>${SmartCampusApp.escapeHtml(ts)}</td>
                     <td>${a.passed ? '<span class="status-chip active">PASSED</span>' : '<span class="status-chip restricted">PRACTICE MORE</span>'}</td>
+                    <td><button type="button" class="btn btn-outline btn-sm" data-view-attempt="${a.id}">View Answers</button></td>
                 </tr>
-            `).join("");
+            `;
+            }).join("");
         }
 
         const lbBody = document.getElementById("studentLeaderboardBody");
@@ -717,7 +756,7 @@
             : "";
 
         const reassessmentHtml = result.reassessmentSuggestion
-            ? `<div class="alert alert-info" style="margin-bottom:14px;"><span>${SmartCampusApp.escapeHtml(result.reassessmentSuggestion)} <a href="/placement-gap.html" style="font-weight:700;color:var(--sc-indigo);">Open Gap Analyzer &rarr;</a></span></div>`
+            ? `<div class="alert alert-info" style="margin-bottom:14px;"><span>${SmartCampusApp.escapeHtml(result.reassessmentSuggestion)}</span></div>`
             : "";
 
         const feedbackRows = (result.feedback || []).map((f, idx) => `
@@ -746,18 +785,38 @@
         `;
     }
 
+    async function openSavedAttemptDetail(attemptId) {
+        stopTimer();
+        SmartCampusApp.hideAlert("statusAlert");
+        const resp = await SmartCampusApp.apiFetch(`/api/challenges/attempts/${attemptId}`);
+        if (!resp.ok) {
+            SmartCampusApp.showAlert("statusAlert", "error", await SmartCampusApp.extractErrorMessage(resp, "Unable to load saved attempt answers."));
+            return;
+        }
+        const detail = await resp.json();
+        const panel = document.getElementById("challengePlayerPanel");
+        panel.classList.remove("hidden");
+        document.getElementById("playerTimerBadge").classList.add("hidden");
+        document.getElementById("playerTitle").textContent = `${detail.challengeTitle} — Saved Attempt Review`;
+        document.getElementById("playerMeta").textContent =
+            `Score: ${detail.scoreEarned}/${detail.maxScore} • Accuracy: ${Number(detail.accuracyPercentage).toFixed(1)}% • +${detail.xpAwarded} XP`;
+        renderSubmissionFeedback(detail);
+        panel.scrollIntoView({ behavior: "smooth" });
+    }
+
     async function loadStudentChallengeWorkspace() {
-        const driveId = document.getElementById("personalizedDriveSelect").value;
-        const personalizedUrl = driveId
-            ? `/api/challenges/personalized?driveId=${encodeURIComponent(driveId)}`
+        const targetRole = document.getElementById("personalizedRoleSelect").value;
+        const personalizedUrl = targetRole
+            ? `/api/challenges/personalized?targetRole=${encodeURIComponent(targetRole)}`
             : "/api/challenges/personalized";
 
-        const [dashResp, allResp, persResp, lbResp, drivesResp] = await Promise.all([
+        const [dashResp, allResp, topicsResp, persResp, lbResp, rolesResp] = await Promise.all([
             SmartCampusApp.apiFetch("/api/challenges/dashboard/me"),
             SmartCampusApp.apiFetch("/api/challenges"),
+            SmartCampusApp.apiFetch("/api/challenges/topics"),
             SmartCampusApp.apiFetch(personalizedUrl),
             SmartCampusApp.apiFetch("/api/challenges/leaderboard"),
-            SmartCampusApp.apiFetch("/api/placement-gap/drives")
+            SmartCampusApp.apiFetch("/api/placement-gap/roles")
         ]);
 
         if (dashResp.status === 401 || allResp.status === 401) {
@@ -773,21 +832,23 @@
 
         studentDashboard = await dashResp.json();
         allChallenges = allResp.ok ? await allResp.json() : [];
+        topicGroups = topicsResp.ok ? await topicsResp.json() : [];
         personalizedList = persResp.ok ? await persResp.json() : [];
         leaderboard = lbResp.ok ? await lbResp.json() : [];
-        const drives = drivesResp.ok ? await drivesResp.json() : [];
+        const roles = rolesResp.ok ? await rolesResp.json() : [];
 
-        const driveSel = document.getElementById("personalizedDriveSelect");
-        const prev = driveSel.value;
-        driveSel.innerHTML = `<option value="">All assessed skills &amp; attempt history</option>` +
-            drives.map(d => `<option value="${d.id}">${SmartCampusApp.escapeHtml(d.companyName)} - ${SmartCampusApp.escapeHtml(d.jobRole)}</option>`).join("");
+        const roleSel = document.getElementById("personalizedRoleSelect");
+        const prev = roleSel.value;
+        roleSel.innerHTML = `<option value="">Based on latest role assessment &amp; history</option>` +
+            roles.map(r => `<option value="${SmartCampusApp.escapeHtml(r.role)}">${SmartCampusApp.escapeHtml(r.displayName)}</option>`).join("");
         if (prev) {
-            driveSel.value = prev;
+            roleSel.value = prev;
         }
 
         renderStudentStats();
         renderDailyAndBadges();
         renderPersonalizedChallenges();
+        renderTopicControls();
         renderAllChallenges();
         renderTopicMasteryAndHistory();
     }
@@ -874,12 +935,28 @@
             document.getElementById("challengePlayerPanel").classList.add("hidden");
         });
         document.getElementById("refreshPersonalizedBtn").addEventListener("click", loadStudentChallengeWorkspace);
-        document.getElementById("personalizedDriveSelect").addEventListener("change", loadStudentChallengeWorkspace);
+        document.getElementById("personalizedRoleSelect").addEventListener("change", loadStudentChallengeWorkspace);
+        document.getElementById("filterTopic").addEventListener("change", () => {
+            renderTopicControls();
+            renderAllChallenges();
+        });
         document.getElementById("filterCategory").addEventListener("change", renderAllChallenges);
         document.getElementById("filterDifficulty").addEventListener("change", renderAllChallenges);
         document.getElementById("filterType").addEventListener("change", renderAllChallenges);
 
         document.getElementById("studentChallengeWorkspace").addEventListener("click", e => {
+            const topicBtn = e.target.closest("button[data-select-topic]");
+            if (topicBtn) {
+                document.getElementById("filterTopic").value = topicBtn.getAttribute("data-select-topic");
+                renderTopicControls();
+                renderAllChallenges();
+                return;
+            }
+            const attemptBtn = e.target.closest("button[data-view-attempt]");
+            if (attemptBtn) {
+                openSavedAttemptDetail(Number(attemptBtn.getAttribute("data-view-attempt")));
+                return;
+            }
             const btn = e.target.closest("button[data-start-challenge]");
             if (btn) {
                 startChallengePlayer(Number(btn.getAttribute("data-start-challenge")));

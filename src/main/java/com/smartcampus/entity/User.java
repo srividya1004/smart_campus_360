@@ -39,6 +39,9 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    @Column(length = 100)
+    private String department;
+
     @Column(nullable = false)
     private boolean enabled = true;
 
@@ -105,6 +108,14 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
     }
 
     public boolean isEnabled() {

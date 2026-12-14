@@ -48,9 +48,9 @@ class AttendanceControllerTest {
     void facultyCanMarkUpdateAndViewAttendance() throws Exception {
         when(attendanceService.getAttendanceRecords(any(), any(), any(), any()))
                 .thenReturn(List.of(sampleDto(10L)));
-        when(attendanceService.markAttendance(any(AttendanceDto.class)))
+        when(attendanceService.markAttendance(any(AttendanceDto.class), any()))
                 .thenReturn(sampleDto(10L));
-        when(attendanceService.updateAttendance(eq(10L), any(AttendanceDto.class)))
+        when(attendanceService.updateAttendance(eq(10L), any(AttendanceDto.class), any()))
                 .thenReturn(sampleDto(10L));
 
         mockMvc.perform(get("/api/attendance"))
@@ -84,7 +84,7 @@ class AttendanceControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminCanDeleteAttendanceAndViewSummary() throws Exception {
-        doNothing().when(attendanceService).deleteAttendance(10L);
+        doNothing().when(attendanceService).deleteAttendance(eq(10L), any());
         when(attendanceService.getAttendanceSummaries(any(), any(), any()))
                 .thenReturn(List.of(new AttendanceSummaryDto(
                         1L, "CS2026-001", "Aarav Patel", "Computer Science", 4, 3, 1, 0, 100.0)));
@@ -164,7 +164,7 @@ class AttendanceControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.subject").exists())
                 .andExpect(jsonPath("$.fieldErrors.status").exists());
 
-        when(attendanceService.markAttendance(any(AttendanceDto.class)))
+        when(attendanceService.markAttendance(any(AttendanceDto.class), any()))
                 .thenThrow(new ConflictException("Attendance already exists for this student, subject, and date"));
 
         mockMvc.perform(post("/api/attendance")

@@ -27,6 +27,9 @@ public class PlacementCompany {
     @Column(length = 1000)
     private String description;
 
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
     public PlacementCompany() {
     }
 
@@ -64,5 +67,13 @@ public class PlacementCompany {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 }

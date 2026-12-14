@@ -6,20 +6,33 @@ import com.smartcampus.dto.LearningResourceDto;
 import com.smartcampus.dto.PlacementDriveDto;
 import com.smartcampus.dto.PlacementGapAnalysisDto;
 import com.smartcampus.dto.RecommendedResourceDto;
+import com.smartcampus.dto.RoleAssessmentAnswerInputDto;
+import com.smartcampus.dto.RoleAssessmentSubmitDto;
+import com.smartcampus.dto.RoleGapHistorySummaryDto;
+import com.smartcampus.dto.RoleGapResultDto;
+import com.smartcampus.dto.RoleQuestionFeedbackDto;
+import com.smartcampus.dto.RoleQuestionStudentDto;
+import com.smartcampus.dto.RoleSkillBreakdownDto;
 import com.smartcampus.dto.SkillGapItemDto;
 import com.smartcampus.dto.StudentResourceProgressDto;
 import com.smartcampus.dto.StudentSkillAssessmentDto;
+import com.smartcampus.dto.TargetRoleSkillSpecDto;
+import com.smartcampus.dto.TargetRoleSummaryDto;
 import com.smartcampus.entity.DriveSkillRequirement;
 import com.smartcampus.entity.GapSeverity;
 import com.smartcampus.entity.LearningProgressStatus;
 import com.smartcampus.entity.LearningResource;
 import com.smartcampus.entity.PlacementDrive;
 import com.smartcampus.entity.ResourceCostType;
+import com.smartcampus.entity.RoleAssessmentQuestion;
+import com.smartcampus.entity.RoleGapAssessment;
+import com.smartcampus.entity.RoleGapAssessmentAnswer;
 import com.smartcampus.entity.SkillCategory;
 import com.smartcampus.entity.SkillLevelLabel;
 import com.smartcampus.entity.Student;
 import com.smartcampus.entity.StudentResourceProgress;
 import com.smartcampus.entity.StudentSkillAssessment;
+import com.smartcampus.entity.TargetJobRole;
 import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
@@ -27,22 +40,31 @@ import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.DriveSkillRequirementRepository;
 import com.smartcampus.repository.LearningResourceRepository;
 import com.smartcampus.repository.PlacementDriveRepository;
+import com.smartcampus.repository.RoleAssessmentQuestionRepository;
+import com.smartcampus.repository.RoleGapAssessmentAnswerRepository;
+import com.smartcampus.repository.RoleGapAssessmentRepository;
 import com.smartcampus.repository.StudentRepository;
 import com.smartcampus.repository.StudentResourceProgressRepository;
 import com.smartcampus.repository.StudentSkillAssessmentRepository;
 import com.smartcampus.repository.UserRepository;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -57,6 +79,10 @@ public class PlacementGapService {
     private final PlacementDriveRepository driveRepository;
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
+    private final RoleAssessmentQuestionRepository roleQuestionRepository;
+    private final RoleGapAssessmentRepository roleAssessmentRepository;
+    private final RoleGapAssessmentAnswerRepository roleAnswerRepository;
+    private final ObjectMapper objectMapper;
 
     public PlacementGapService(
             StudentSkillAssessmentRepository skillAssessmentRepository,
@@ -65,7 +91,11 @@ public class PlacementGapService {
             StudentResourceProgressRepository resourceProgressRepository,
             PlacementDriveRepository driveRepository,
             StudentRepository studentRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            RoleAssessmentQuestionRepository roleQuestionRepository,
+            RoleGapAssessmentRepository roleAssessmentRepository,
+            RoleGapAssessmentAnswerRepository roleAnswerRepository,
+            ObjectMapper objectMapper) {
         this.skillAssessmentRepository = skillAssessmentRepository;
         this.driveRequirementRepository = driveRequirementRepository;
         this.learningResourceRepository = learningResourceRepository;
@@ -73,9 +103,294 @@ public class PlacementGapService {
         this.driveRepository = driveRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
+        this.roleQuestionRepository = roleQuestionRepository;
+        this.roleAssessmentRepository = roleAssessmentRepository;
+        this.roleAnswerRepository = roleAnswerRepository;
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
-    // ---- Drives lookup for Gap Analyzer ----
+    // ---- Role-Based Gap Analyzer (Target Roles, Role Questions, Assessments & History) ----
+
+    public List<TargetRoleSummaryDto> getTargetRoles() {
+        return Arrays.stream(TargetJobRole.values())
+                .map(role -> {
+                    List<RoleAssessmentQuestion> questions =
+                            roleQuestionRepository.findByTargetRoleAndActiveTrueOrderByQuestionOrderAscIdAsc(role);
+                    Map<String, TargetRoleSkillSpecDto> specs = new LinkedHashMap<>();
+                    for (RoleAssessmentQuestion q : questions) {
+                        specs.putIfAbsent(
+                                q.getSkillName(),
+                                new TargetRoleSkillSpecDto(q.getSkillName(), q.getSkillCategory(), q.getExpectedLevel()));
+                    }
+                    TargetRoleSummaryDto summary = new TargetRoleSummaryDto();
+                    summary.setRole(role);
+                    summary.setDisplayName(role.getDisplayName());
+                    summary.setDescription(role.getDescription());
+                    summary.setQuestionCount(questions.size());
+                    summary.setExpectedSkills(new ArrayList<>(specs.values()));
+                    return summary;
+                })
+                .toList();
+    }
+
+    public List<RoleQuestionStudentDto> getRoleQuestions(TargetJobRole role) {
+        if (role == null) {
+            throw new BadRequestException("Target job role is required");
+        }
+        return roleQuestionRepository.findByTargetRoleAndActiveTrueOrderByQuestionOrderAscIdAsc(role)
+                .stream()
+                .map(this::toRoleQuestionStudentDto)
+                .toList();
+    }
+
+    @Transactional
+    public RoleGapResultDto assessTargetRole(
+            TargetJobRole role,
+            RoleAssessmentSubmitDto submission,
+            Authentication authentication) {
+        if (role == null) {
+            throw new BadRequestException("Target job role is required");
+        }
+        Student student = resolveAuthenticatedStudent(authentication);
+        if (submission == null || submission.getAnswers() == null || submission.getAnswers().isEmpty()) {
+            throw new BadRequestException("Assessment answers are required");
+        }
+
+        List<RoleAssessmentQuestion> activeQuestions =
+                roleQuestionRepository.findByTargetRoleAndActiveTrueOrderByQuestionOrderAscIdAsc(role);
+        if (activeQuestions.isEmpty()) {
+            throw new BadRequestException("No assessment questions configured for role: " + role.getDisplayName());
+        }
+
+        Map<Long, RoleAssessmentQuestion> questionById = activeQuestions.stream()
+                .collect(Collectors.toMap(RoleAssessmentQuestion::getId, Function.identity()));
+        Map<Long, String> submittedOptions = new HashMap<>();
+        for (RoleAssessmentAnswerInputDto input : submission.getAnswers()) {
+            if (input.getQuestionId() == null || !questionById.containsKey(input.getQuestionId())) {
+                throw new BadRequestException("Invalid question id for " + role.getDisplayName() + ": " + input.getQuestionId());
+            }
+            String option = normalizeOption(input.getSelectedOption());
+            if (option == null) {
+                throw new BadRequestException("Selected option must be A, B, C, or D");
+            }
+            submittedOptions.put(input.getQuestionId(), option);
+        }
+
+        if (submittedOptions.size() < activeQuestions.size()) {
+            throw new BadRequestException("Please answer all " + activeQuestions.size()
+                    + " questions before submitting the assessment");
+        }
+
+        int correctCount = 0;
+        Map<String, SkillAccumulator> skillAcc = new LinkedHashMap<>();
+        List<RoleQuestionFeedbackDto> feedbackList = new ArrayList<>();
+        List<RoleGapAssessmentAnswer> answerEntities = new ArrayList<>();
+
+        for (RoleAssessmentQuestion q : activeQuestions) {
+            String submittedOption = submittedOptions.get(q.getId());
+            String correctOption = q.getCorrectOption() != null ? q.getCorrectOption().trim().toUpperCase() : "";
+            boolean isCorrect = !correctOption.isEmpty() && correctOption.equals(submittedOption);
+            if (isCorrect) {
+                correctCount++;
+            }
+
+            SkillAccumulator acc = skillAcc.computeIfAbsent(
+                    q.getSkillName(),
+                    k -> new SkillAccumulator(q.getSkillCategory(), q.getSkillName(), q.getExpectedLevel()));
+            acc.total++;
+            if (isCorrect) {
+                acc.correct++;
+            }
+
+            RoleQuestionFeedbackDto fb = new RoleQuestionFeedbackDto();
+            fb.setQuestionId(q.getId());
+            fb.setSkillName(q.getSkillName());
+            fb.setPrompt(q.getPrompt());
+            fb.setSubmittedOption(submittedOption);
+            fb.setCorrectOption(correctOption);
+            fb.setCorrect(isCorrect);
+            fb.setExplanation(q.getExplanation());
+            feedbackList.add(fb);
+
+            RoleGapAssessmentAnswer ansEntity = new RoleGapAssessmentAnswer();
+            ansEntity.setQuestion(q);
+            ansEntity.setSkillName(q.getSkillName());
+            ansEntity.setSelectedOption(submittedOption);
+            ansEntity.setCorrect(isCorrect);
+            answerEntities.add(ansEntity);
+        }
+
+        List<RoleSkillBreakdownDto> breakdown = new ArrayList<>();
+        List<String> strongAreas = new ArrayList<>();
+        List<String> improvementAreas = new ArrayList<>();
+        List<String> recommendations = new ArrayList<>();
+        double fulfillmentSum = 0.0;
+        LocalDate today = LocalDate.now();
+
+        for (SkillAccumulator acc : skillAcc.values()) {
+            double scorePct = roundTwo((acc.correct * 100.0) / acc.total);
+            int currentLevel = mapScorePercentageToLevel(scorePct);
+            int gapPoints = Math.max(0, acc.expectedLevel - currentLevel);
+            GapSeverity severity = computeSeverity(gapPoints);
+            boolean met = gapPoints == 0;
+            double fulfillment = roundTwo(Math.min(100.0, (currentLevel * 100.0) / acc.expectedLevel));
+            fulfillmentSum += fulfillment;
+
+            String recText = buildRoleSkillRecommendation(acc.skillName, currentLevel, acc.expectedLevel, gapPoints, severity);
+            RoleSkillBreakdownDto item = new RoleSkillBreakdownDto();
+            item.setSkillName(acc.skillName);
+            item.setSkillCategory(acc.skillCategory);
+            item.setExpectedLevel(acc.expectedLevel);
+            item.setCurrentLevel(currentLevel);
+            item.setScorePercentage(scorePct);
+            item.setFulfillmentPercentage(fulfillment);
+            item.setGapPoints(gapPoints);
+            item.setMet(met);
+            item.setSeverity(severity);
+            item.setRecommendation(recText);
+            breakdown.add(item);
+
+            if (met) {
+                strongAreas.add(acc.skillName + " (" + currentLevel + "/" + acc.expectedLevel + ")");
+            } else {
+                improvementAreas.add(acc.skillName + " (Current " + currentLevel + " vs Expected " + acc.expectedLevel + ")");
+                recommendations.add(recText);
+            }
+
+            syncStudentSkillAssessment(student, acc.skillCategory, acc.skillName, currentLevel, today, role, scorePct);
+        }
+
+        double readinessScore = breakdown.isEmpty() ? 0.0 : roundTwo(fulfillmentSum / breakdown.size());
+        if (recommendations.isEmpty()) {
+            recommendations.add("All evaluated competencies meet or exceed expected levels for "
+                    + role.getDisplayName() + ". Continue practicing timed challenges to stay interview-ready.");
+        }
+
+        Instant now = Instant.now();
+        RoleGapAssessment savedAssessment = new RoleGapAssessment();
+        savedAssessment.setStudent(student);
+        savedAssessment.setTargetRole(role);
+        savedAssessment.setTargetRoleLabel(role.getDisplayName());
+        savedAssessment.setOverallReadinessScore(readinessScore);
+        savedAssessment.setTotalQuestions(activeQuestions.size());
+        savedAssessment.setCorrectAnswers(correctCount);
+        savedAssessment.setStrongAreasSummary(String.join(", ", strongAreas));
+        savedAssessment.setImprovementAreasSummary(String.join(", ", improvementAreas));
+        savedAssessment.setSkillBreakdownJson(objectMapper.writeValueAsString(breakdown));
+        savedAssessment.setRecommendationsJson(objectMapper.writeValueAsString(recommendations));
+        savedAssessment.setAssessedAt(now);
+        savedAssessment = roleAssessmentRepository.save(savedAssessment);
+
+        for (RoleGapAssessmentAnswer ans : answerEntities) {
+            ans.setAssessment(savedAssessment);
+        }
+        roleAnswerRepository.saveAll(answerEntities);
+
+        List<RecommendedResourceDto> resources = buildRecommendedResources(toGapTargetsFromRole(breakdown), student.getId());
+
+        RoleGapResultDto result = new RoleGapResultDto();
+        result.setAssessmentId(savedAssessment.getId());
+        result.setStudentId(student.getId());
+        result.setStudentName(student.getName());
+        result.setStudentRollNumber(student.getRollNumber());
+        result.setTargetRole(role);
+        result.setTargetRoleLabel(role.getDisplayName());
+        result.setAssessedAt(now);
+        result.setOverallReadinessScore(readinessScore);
+        result.setTotalQuestions(activeQuestions.size());
+        result.setCorrectAnswers(correctCount);
+        result.setReadinessExplanation(buildRoleReadinessExplanation(
+                role, correctCount, activeQuestions.size(), breakdown.size(), strongAreas.size(), improvementAreas.size(), readinessScore));
+        result.setSkillBreakdown(breakdown);
+        result.setStrongAreas(strongAreas);
+        result.setImprovementAreas(improvementAreas);
+        result.setRecommendations(recommendations);
+        result.setRecommendedResources(resources);
+        result.setAnswerFeedback(feedbackList);
+        return result;
+    }
+
+    public List<RoleGapHistorySummaryDto> getMyRoleAssessmentHistory(Authentication authentication) {
+        Student student = resolveAuthenticatedStudent(authentication);
+        return roleAssessmentRepository.findByStudentIdOrderByAssessedAtDescIdDesc(student.getId())
+                .stream()
+                .map(this::toRoleHistorySummaryDto)
+                .toList();
+    }
+
+    public RoleGapResultDto getMyRoleAssessmentDetail(Long assessmentId, Authentication authentication) {
+        validateId(assessmentId, "Assessment id");
+        Student student = resolveAuthenticatedStudent(authentication);
+        RoleGapAssessment assessment = roleAssessmentRepository.findWithStudentById(assessmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Role gap assessment not found with id: " + assessmentId));
+
+        if (!assessment.getStudent().getId().equals(student.getId())) {
+            throw new AccessDeniedException("Students can view only their own placement gap assessments");
+        }
+
+        List<RoleSkillBreakdownDto> breakdown = objectMapper.readValue(
+                assessment.getSkillBreakdownJson(),
+                new TypeReference<List<RoleSkillBreakdownDto>>() {});
+        List<String> recommendations = objectMapper.readValue(
+                assessment.getRecommendationsJson(),
+                new TypeReference<List<String>>() {});
+
+        List<String> strongAreas = breakdown.stream()
+                .filter(RoleSkillBreakdownDto::isMet)
+                .map(b -> b.getSkillName() + " (" + b.getCurrentLevel() + "/" + b.getExpectedLevel() + ")")
+                .toList();
+        List<String> improvementAreas = breakdown.stream()
+                .filter(b -> !b.isMet())
+                .map(b -> b.getSkillName() + " (Current " + b.getCurrentLevel() + " vs Expected " + b.getExpectedLevel() + ")")
+                .toList();
+
+        List<RoleQuestionFeedbackDto> feedback = roleAnswerRepository.findByAssessmentIdOrderByIdAsc(assessmentId)
+                .stream()
+                .map(ans -> {
+                    RoleAssessmentQuestion q = ans.getQuestion();
+                    RoleQuestionFeedbackDto fb = new RoleQuestionFeedbackDto();
+                    fb.setQuestionId(q.getId());
+                    fb.setSkillName(ans.getSkillName());
+                    fb.setPrompt(q.getPrompt());
+                    fb.setSubmittedOption(ans.getSelectedOption());
+                    fb.setCorrectOption(q.getCorrectOption());
+                    fb.setCorrect(ans.isCorrect());
+                    fb.setExplanation(q.getExplanation());
+                    return fb;
+                })
+                .toList();
+
+        List<RecommendedResourceDto> resources = buildRecommendedResources(toGapTargetsFromRole(breakdown), student.getId());
+
+        RoleGapResultDto dto = new RoleGapResultDto();
+        dto.setAssessmentId(assessment.getId());
+        dto.setStudentId(student.getId());
+        dto.setStudentName(student.getName());
+        dto.setStudentRollNumber(student.getRollNumber());
+        dto.setTargetRole(assessment.getTargetRole());
+        dto.setTargetRoleLabel(assessment.getTargetRoleLabel());
+        dto.setAssessedAt(assessment.getAssessedAt());
+        dto.setOverallReadinessScore(assessment.getOverallReadinessScore());
+        dto.setTotalQuestions(assessment.getTotalQuestions());
+        dto.setCorrectAnswers(assessment.getCorrectAnswers());
+        dto.setReadinessExplanation(buildRoleReadinessExplanation(
+                assessment.getTargetRole(),
+                assessment.getCorrectAnswers(),
+                assessment.getTotalQuestions(),
+                breakdown.size(),
+                strongAreas.size(),
+                improvementAreas.size(),
+                assessment.getOverallReadinessScore()));
+        dto.setSkillBreakdown(breakdown);
+        dto.setStrongAreas(strongAreas);
+        dto.setImprovementAreas(improvementAreas);
+        dto.setRecommendations(recommendations);
+        dto.setRecommendedResources(resources);
+        dto.setAnswerFeedback(feedback);
+        return dto;
+    }
+
+    // ---- Drives lookup for Gap Analyzer (kept for Stage 1-3 regression tests) ----
 
     public List<PlacementDriveDto> getAvailableDrives() {
         return driveRepository.findAllByOrderByApplicationDeadlineAscIdAsc()
@@ -462,19 +777,44 @@ public class PlacementGapService {
 
         analysis.setReadinessExplanation(buildReadinessExplanation(
                 requirements.size(), metCount, gapCount, missingSkills.size(), readinessPct));
-        analysis.setRecommendedResources(buildRecommendedResources(gaps, student.getId()));
+        analysis.setRecommendedResources(buildRecommendedResources(toGapTargetsFromDrive(gaps), student.getId()));
 
         return analysis;
     }
 
-    private List<RecommendedResourceDto> buildRecommendedResources(List<SkillGapItemDto> gaps, Long studentId) {
-        List<SkillGapItemDto> gappedSkills = gaps.stream()
+    private List<GapResourceTarget> toGapTargetsFromDrive(List<SkillGapItemDto> gaps) {
+        return gaps.stream()
                 .filter(g -> !g.isMet())
-                .sorted(Comparator.comparingInt((SkillGapItemDto g) -> severityWeight(g.getSeverity())).reversed()
-                        .thenComparing(Comparator.comparing(SkillGapItemDto::isMandatory).reversed()))
+                .map(g -> new GapResourceTarget(
+                        g.getSkillCategory(),
+                        g.getSkillName(),
+                        g.getCurrentLevel(),
+                        g.getRequiredLevel(),
+                        g.getSeverity(),
+                        g.isMandatory()))
+                .toList();
+    }
+
+    private List<GapResourceTarget> toGapTargetsFromRole(List<RoleSkillBreakdownDto> breakdown) {
+        return breakdown.stream()
+                .filter(b -> !b.isMet())
+                .map(b -> new GapResourceTarget(
+                        b.getSkillCategory(),
+                        b.getSkillName(),
+                        b.getCurrentLevel(),
+                        b.getExpectedLevel(),
+                        b.getSeverity(),
+                        true))
+                .toList();
+    }
+
+    private List<RecommendedResourceDto> buildRecommendedResources(List<GapResourceTarget> gappedSkills, Long studentId) {
+        List<GapResourceTarget> sortedGaps = gappedSkills.stream()
+                .sorted(Comparator.comparingInt((GapResourceTarget g) -> severityWeight(g.severity())).reversed()
+                        .thenComparing(Comparator.comparing(GapResourceTarget::mandatory).reversed()))
                 .toList();
 
-        if (gappedSkills.isEmpty()) {
+        if (sortedGaps.isEmpty()) {
             return List.of();
         }
 
@@ -490,26 +830,26 @@ public class PlacementGapService {
 
         Map<Long, RecommendedResourceDto> matchedByResourceId = new LinkedHashMap<>();
 
-        for (SkillGapItemDto gap : gappedSkills) {
-            SkillLevelLabel desiredLevel = mapLevelLabel(gap.getCurrentLevel());
+        for (GapResourceTarget gap : sortedGaps) {
+            SkillLevelLabel desiredLevel = mapLevelLabel(gap.currentLevel());
 
             List<LearningResource> candidates = activeResources.stream()
-                    .filter(res -> res.getSkillCategory() == gap.getSkillCategory())
+                    .filter(res -> res.getSkillCategory() == gap.skillCategory())
                     .sorted(Comparator
-                            .comparing((LearningResource r) -> !topicsMatch(r.getSkillTopic(), gap.getSkillName()))
+                            .comparing((LearningResource r) -> !topicsMatch(r.getSkillTopic(), gap.skillName()))
                             .thenComparing((LearningResource r) -> r.getTargetLevel() != desiredLevel)
                             .thenComparing(LearningResource::getTargetLevel)
                             .thenComparing(LearningResource::getTitle))
                     .toList();
 
+            boolean hasExactTopicCandidate = candidates.stream()
+                    .anyMatch(c -> topicsMatch(c.getSkillTopic(), gap.skillName()));
+
             for (LearningResource res : candidates) {
                 if (matchedByResourceId.containsKey(res.getId())) {
                     continue;
                 }
-                // If exact topic matches exist in this category, prefer topic-aligned resources cleanly
-                boolean hasExactTopicCandidate = candidates.stream()
-                        .anyMatch(c -> topicsMatch(c.getSkillTopic(), gap.getSkillName()));
-                if (hasExactTopicCandidate && !topicsMatch(res.getSkillTopic(), gap.getSkillName())) {
+                if (hasExactTopicCandidate && !topicsMatch(res.getSkillTopic(), gap.skillName())) {
                     continue;
                 }
 
@@ -518,8 +858,8 @@ public class PlacementGapService {
                 rec.setResourceId(res.getId());
                 rec.setSkillCategory(res.getSkillCategory());
                 rec.setSkillTopic(res.getSkillTopic());
-                rec.setTargetSkillName(gap.getSkillName());
-                rec.setGapSeverity(gap.getSeverity());
+                rec.setTargetSkillName(gap.skillName());
+                rec.setGapSeverity(gap.severity());
                 rec.setPriorityRank(matchedByResourceId.size() + 1);
                 rec.setTitle(res.getTitle());
                 rec.setPlatform(res.getPlatform());
@@ -532,9 +872,9 @@ public class PlacementGapService {
                 rec.setProgressStatus(progress != null ? progress.getStatus() : LearningProgressStatus.NOT_STARTED);
                 rec.setUpdatedDate(progress != null ? progress.getUpdatedDate() : null);
                 rec.setMatchReason(String.format(
-                        "Prioritized for %s (%s gap: level %d vs required %d; suited for %s learners)",
-                        gap.getSkillName(), gap.getSeverity(), gap.getCurrentLevel(),
-                        gap.getRequiredLevel(), desiredLevel));
+                        "Prioritized for %s (%s gap: level %d vs expected %d; suited for %s learners)",
+                        gap.skillName(), gap.severity(), gap.currentLevel(),
+                        gap.expectedLevel(), desiredLevel));
 
                 matchedByResourceId.put(res.getId(), rec);
             }
@@ -778,5 +1118,134 @@ public class PlacementGapService {
         dto.setUpdatedDate(entity.getUpdatedDate());
         dto.setStudentNotes(entity.getStudentNotes());
         return dto;
+    }
+
+    private void syncStudentSkillAssessment(
+            Student student,
+            SkillCategory category,
+            String skillName,
+            int level,
+            LocalDate today,
+            TargetJobRole role,
+            double scorePct) {
+        StudentSkillAssessment entity = skillAssessmentRepository
+                .findByStudentIdAndSkillCategoryAndSkillNameIgnoreCase(student.getId(), category, skillName)
+                .orElseGet(() -> {
+                    StudentSkillAssessment created = new StudentSkillAssessment();
+                    created.setStudent(student);
+                    created.setSkillCategory(category);
+                    created.setSkillName(skillName);
+                    return created;
+                });
+        entity.setProficiencyLevel(level);
+        entity.setLastAssessedDate(today);
+        entity.setNotes("Evaluated via " + role.getDisplayName() + " assessment (" + scorePct + "% accuracy)");
+        skillAssessmentRepository.save(entity);
+    }
+
+    private int mapScorePercentageToLevel(double scorePct) {
+        if (scorePct >= 90.0) {
+            return 5;
+        }
+        if (scorePct >= 75.0) {
+            return 4;
+        }
+        if (scorePct >= 50.0) {
+            return 3;
+        }
+        if (scorePct >= 25.0) {
+            return 2;
+        }
+        return 1;
+    }
+
+    private String normalizeOption(String option) {
+        if (option == null) {
+            return null;
+        }
+        String trimmed = option.trim().toUpperCase();
+        return Set.of("A", "B", "C", "D").contains(trimmed) ? trimmed : null;
+    }
+
+    private String buildRoleSkillRecommendation(
+            String skillName,
+            int currentLevel,
+            int expectedLevel,
+            int gapPoints,
+            GapSeverity severity) {
+        if (gapPoints <= 0) {
+            return String.format("%s meets or exceeds the target benchmark (%d/%d).",
+                    skillName, currentLevel, expectedLevel);
+        }
+        SkillLevelLabel label = mapLevelLabel(currentLevel);
+        return String.format(
+                "[%s GAP] %s scored at level %d/5 vs expected %d/5. Follow the recommended %s resources and practice topic challenges before retaking.",
+                severity, skillName, currentLevel, expectedLevel, label);
+    }
+
+    private String buildRoleReadinessExplanation(
+            TargetJobRole role,
+            int correctCount,
+            int totalQuestions,
+            int skillCount,
+            int strongCount,
+            int improvementCount,
+            double readinessPct) {
+        return String.format(
+                "%s assessment: answered %d/%d questions accurately across %d core skills (%d strong, %d needing improvement). Each skill fulfillment = min(100%%, currentLevel / expectedLevel * 100%%), yielding %.2f%% readiness.",
+                role.getDisplayName(), correctCount, totalQuestions, skillCount, strongCount, improvementCount, readinessPct);
+    }
+
+    private RoleQuestionStudentDto toRoleQuestionStudentDto(RoleAssessmentQuestion q) {
+        RoleQuestionStudentDto dto = new RoleQuestionStudentDto();
+        dto.setId(q.getId());
+        dto.setTargetRole(q.getTargetRole());
+        dto.setSkillCategory(q.getSkillCategory());
+        dto.setSkillName(q.getSkillName());
+        dto.setExpectedLevel(q.getExpectedLevel());
+        dto.setQuestionOrder(q.getQuestionOrder());
+        dto.setPrompt(q.getPrompt());
+        dto.setOptionA(q.getOptionA());
+        dto.setOptionB(q.getOptionB());
+        dto.setOptionC(q.getOptionC());
+        dto.setOptionD(q.getOptionD());
+        return dto;
+    }
+
+    private RoleGapHistorySummaryDto toRoleHistorySummaryDto(RoleGapAssessment entity) {
+        RoleGapHistorySummaryDto dto = new RoleGapHistorySummaryDto();
+        dto.setAssessmentId(entity.getId());
+        dto.setTargetRole(entity.getTargetRole());
+        dto.setTargetRoleLabel(entity.getTargetRoleLabel());
+        dto.setOverallReadinessScore(entity.getOverallReadinessScore());
+        dto.setCorrectAnswers(entity.getCorrectAnswers());
+        dto.setTotalQuestions(entity.getTotalQuestions());
+        dto.setStrongAreasSummary(entity.getStrongAreasSummary());
+        dto.setImprovementAreasSummary(entity.getImprovementAreasSummary());
+        dto.setAssessedAt(entity.getAssessedAt());
+        return dto;
+    }
+
+    private static class SkillAccumulator {
+        final SkillCategory skillCategory;
+        final String skillName;
+        final int expectedLevel;
+        int total = 0;
+        int correct = 0;
+
+        SkillAccumulator(SkillCategory skillCategory, String skillName, int expectedLevel) {
+            this.skillCategory = skillCategory;
+            this.skillName = skillName;
+            this.expectedLevel = expectedLevel;
+        }
+    }
+
+    private record GapResourceTarget(
+            SkillCategory skillCategory,
+            String skillName,
+            int currentLevel,
+            int expectedLevel,
+            GapSeverity severity,
+            boolean mandatory) {
     }
 }

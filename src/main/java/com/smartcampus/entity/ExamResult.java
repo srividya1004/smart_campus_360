@@ -42,6 +42,12 @@ public class ExamResult {
     @Column(name = "marks_obtained", nullable = false)
     private Double marksObtained;
 
+    @Column(name = "internal_marks")
+    private Double internalMarks;
+
+    @Column(name = "external_marks")
+    private Double externalMarks;
+
     @Column(nullable = false)
     private Double percentage;
 
@@ -90,6 +96,22 @@ public class ExamResult {
 
     public void setMarksObtained(Double marksObtained) {
         this.marksObtained = marksObtained;
+    }
+
+    public Double getInternalMarks() {
+        return internalMarks;
+    }
+
+    public void setInternalMarks(Double internalMarks) {
+        this.internalMarks = internalMarks;
+    }
+
+    public Double getExternalMarks() {
+        return externalMarks;
+    }
+
+    public void setExternalMarks(Double externalMarks) {
+        this.externalMarks = externalMarks;
     }
 
     public Double getPercentage() {

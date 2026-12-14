@@ -21,6 +21,9 @@ public class PlacementCompanyDto {
     @Size(max = 1000, message = "Description must be at most 1000 characters")
     private String description;
 
+    @Size(max = 500, message = "Logo URL must be at most 500 characters")
+    private String logoUrl;
+
     public Long getId() {
         return id;
     }
@@ -59,5 +62,13 @@ public class PlacementCompanyDto {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 }

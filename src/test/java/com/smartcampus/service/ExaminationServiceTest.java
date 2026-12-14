@@ -12,7 +12,9 @@ import com.smartcampus.exception.ConflictException;
 import com.smartcampus.repository.ExamResultRepository;
 import com.smartcampus.repository.ExaminationRepository;
 import com.smartcampus.repository.FacultyRepository;
+import com.smartcampus.repository.FacultySubjectAssignmentRepository;
 import com.smartcampus.repository.StudentRepository;
+import com.smartcampus.repository.SubjectRepository;
 import com.smartcampus.repository.TimetableEntryRepository;
 import com.smartcampus.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,12 @@ class ExaminationServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private SubjectRepository subjectRepository;
+
+    @Mock
+    private FacultySubjectAssignmentRepository assignmentRepository;
 
     @InjectMocks
     private ExaminationService examinationService;
@@ -128,12 +136,17 @@ class ExaminationServiceTest {
         ReflectionTestUtils.setField(faculty, "id", 1L);
         faculty.setDepartment("Computer Science");
 
-        TimetableEntry taught = new TimetableEntry();
-        taught.setSubject("Algorithms");
+        com.smartcampus.entity.Subject dbmsSubject = new com.smartcampus.entity.Subject();
+        ReflectionTestUtils.setField(dbmsSubject, "id", 100L);
+        dbmsSubject.setSubjectName("DBMS");
+        dbmsSubject.setDepartment("Computer Science");
+        com.smartcampus.entity.FacultySubjectAssignment assignment = new com.smartcampus.entity.FacultySubjectAssignment();
+        assignment.setFaculty(faculty);
+        assignment.setSubject(dbmsSubject);
 
         when(userRepository.findByUsername("meera")).thenReturn(Optional.of(facultyUser));
         when(facultyRepository.findByEmailIgnoreCase("meera@smartcampus.edu")).thenReturn(Optional.of(faculty));
-        when(timetableEntryRepository.findByFacultyIdOrderByDayOfWeekAscStartTimeAsc(1L)).thenReturn(List.of(taught));
+        when(assignmentRepository.findByFacultyIdOrderByIdAsc(1L)).thenReturn(List.of(assignment));
         when(examinationRepository.findAllByOrderByExamDateAscStartTimeAsc()).thenReturn(List.of(csExam, mechExam));
         when(examinationRepository.findById(2L)).thenReturn(Optional.of(mechExam));
 

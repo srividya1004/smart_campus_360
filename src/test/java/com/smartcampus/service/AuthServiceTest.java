@@ -68,6 +68,7 @@ class AuthServiceTest {
         user.setEmail("admin@smartcampus.local");
         user.setFullName("Campus Admin");
         user.setRole(Role.ADMIN);
+        user.setDepartment("Computer Science");
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
 
         MockHttpServletRequest servletRequest = new MockHttpServletRequest();
@@ -77,6 +78,7 @@ class AuthServiceTest {
 
         assertThat(profile.getUsername()).isEqualTo("admin");
         assertThat(profile.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(profile.getDepartment()).isEqualTo("Computer Science");
         verify(securityContextRepository).saveContext(any(SecurityContext.class), eq(servletRequest), eq(servletResponse));
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(auth);
     }

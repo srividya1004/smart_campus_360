@@ -39,6 +39,13 @@ public class Attendance {
     @Column(nullable = false, length = 120)
     private String subject;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id")
+    private Subject subjectEntity;
+
+    @Column(length = 20)
+    private String section;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "faculty_id", nullable = false)
     private Faculty faculty;
@@ -76,6 +83,22 @@ public class Attendance {
 
     public void setSubject(String subject) {
         this.subject = subject;
+    }
+
+    public Subject getSubjectEntity() {
+        return subjectEntity;
+    }
+
+    public void setSubjectEntity(Subject subjectEntity) {
+        this.subjectEntity = subjectEntity;
+    }
+
+    public String getSection() {
+        return section;
+    }
+
+    public void setSection(String section) {
+        this.section = section;
     }
 
     public Faculty getFaculty() {

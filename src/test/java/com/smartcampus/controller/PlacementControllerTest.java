@@ -52,11 +52,11 @@ class PlacementControllerTest {
     void adminCanManageCompaniesDrivesAndApplicationStatus() throws Exception {
         when(placementService.getAllCompanies()).thenReturn(List.of(sampleCompany(1L)));
         when(placementService.createCompany(any(PlacementCompanyDto.class))).thenReturn(sampleCompany(1L));
-        when(placementService.updateCompany(eq(1L), any(PlacementCompanyDto.class))).thenReturn(sampleCompany(1L));
-        doNothing().when(placementService).deleteCompany(1L);
+        when(placementService.updateCompany(eq(1L), any(PlacementCompanyDto.class), any())).thenReturn(sampleCompany(1L));
+        doNothing().when(placementService).deleteCompany(eq(1L), any());
 
-        when(placementService.createDrive(any(PlacementDriveDto.class))).thenReturn(sampleDrive(10L));
-        when(placementService.updateApplicationStatus(eq(50L), any(ApplicationStatusUpdateDto.class)))
+        when(placementService.createDrive(any(PlacementDriveDto.class), any())).thenReturn(sampleDrive(10L));
+        when(placementService.updateApplicationStatus(eq(50L), any(ApplicationStatusUpdateDto.class), any()))
                 .thenReturn(sampleApplication(50L, ApplicationStatus.SHORTLISTED));
 
         mockMvc.perform(get("/api/placements/companies"))
@@ -97,8 +97,8 @@ class PlacementControllerTest {
     @Test
     @WithMockUser(roles = "STUDENT")
     void studentCanViewEligibleDrivesAndApplyButCannotManageCompaniesOrDrives() throws Exception {
-        when(placementService.getDrives(any())).thenReturn(List.of(sampleDrive(10L)));
-        when(placementService.getApplications(any(), any()))
+        when(placementService.getDrives(any(), eq(false))).thenReturn(List.of(sampleDrive(10L)));
+        when(placementService.getApplications(any(), any(), any(), any()))
                 .thenReturn(List.of(sampleApplication(50L, ApplicationStatus.APPLIED)));
         when(placementService.applyToDrive(any(PlacementApplicationDto.class), any()))
                 .thenReturn(sampleApplication(50L, ApplicationStatus.APPLIED));

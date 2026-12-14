@@ -31,4 +31,5 @@ public interface ExaminationRepository extends JpaRepository<Examination, Long> 
             LocalDate examDate,
             Long id
     );
+    List<Examination> findBySubjectEntityId(Long subjectId);
 }

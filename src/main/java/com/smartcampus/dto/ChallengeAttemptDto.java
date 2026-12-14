@@ -3,6 +3,7 @@ package com.smartcampus.dto;
 import com.smartcampus.entity.SkillCategory;
 import com.smartcampus.entity.SkillLevelLabel;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 public class ChallengeAttemptDto {
@@ -14,6 +15,7 @@ public class ChallengeAttemptDto {
     private String skillTopic;
     private SkillLevelLabel difficulty;
     private LocalDate submittedDate;
+    private Instant submittedAt;
     private Integer scoreEarned;
     private Integer maxScore;
     private Integer correctCount;
@@ -77,6 +79,14 @@ public class ChallengeAttemptDto {
 
     public void setSubmittedDate(LocalDate submittedDate) {
         this.submittedDate = submittedDate;
+    }
+
+    public Instant getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(Instant submittedAt) {
+        this.submittedAt = submittedAt;
     }
 
     public Integer getScoreEarned() {

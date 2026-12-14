@@ -46,9 +46,9 @@ class TimetableControllerTest {
     void adminCanManageTimetable() throws Exception {
         when(timetableService.getTimetable(any(), any(), any(), any(), any()))
                 .thenReturn(List.of(sampleDto(1L)));
-        when(timetableService.createEntry(any(TimetableEntryDto.class))).thenReturn(sampleDto(1L));
-        when(timetableService.updateEntry(eq(1L), any(TimetableEntryDto.class))).thenReturn(sampleDto(1L));
-        doNothing().when(timetableService).deleteEntry(1L);
+        when(timetableService.createEntry(any(TimetableEntryDto.class), any())).thenReturn(sampleDto(1L));
+        when(timetableService.updateEntry(eq(1L), any(TimetableEntryDto.class), any())).thenReturn(sampleDto(1L));
+        doNothing().when(timetableService).deleteEntry(eq(1L), any());
 
         mockMvc.perform(get("/api/timetable"))
                 .andExpect(status().isOk())
@@ -75,7 +75,7 @@ class TimetableControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void timetableConflictReturns409AndValidationReturns400() throws Exception {
-        when(timetableService.createEntry(any(TimetableEntryDto.class)))
+        when(timetableService.createEntry(any(TimetableEntryDto.class), any()))
                 .thenThrow(new ConflictException("Classroom conflict: Room-101 is already booked"));
 
         mockMvc.perform(post("/api/timetable")

@@ -7,7 +7,13 @@ import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.AttendanceRepository;
+import com.smartcampus.repository.ExamResultRepository;
+import com.smartcampus.repository.FacultyRepository;
+import com.smartcampus.repository.FacultySubjectAssignmentRepository;
+import com.smartcampus.repository.PlacementApplicationRepository;
 import com.smartcampus.repository.StudentRepository;
+import com.smartcampus.repository.StudentSubjectEnrollmentRepository;
 import com.smartcampus.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +22,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
@@ -36,6 +47,27 @@ class StudentServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private FacultyRepository facultyRepository;
+
+    @Mock
+    private FacultySubjectAssignmentRepository assignmentRepository;
+
+    @Mock
+    private StudentSubjectEnrollmentRepository enrollmentRepository;
+
+    @Mock
+    private AttendanceRepository attendanceRepository;
+
+    @Mock
+    private ExamResultRepository examResultRepository;
+
+    @Mock
+    private PlacementApplicationRepository placementApplicationRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private StudentService studentService;
@@ -69,8 +101,13 @@ class StudentServiceTest {
     @Test
     void createStudentNormalizesFieldsAndSaves() {
         StudentDto request = buildDto("  CS2026-002  ", "  Diya Rao ", " diya@example.edu ", "  ");
+        request.setInitialPassword("StudentPass#123");
         when(studentRepository.existsByRollNumber("CS2026-002")).thenReturn(false);
         when(studentRepository.existsByEmail("diya@example.edu")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("diya@example.edu")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCase("cs2026-002")).thenReturn(false);
+        when(passwordEncoder.encode("StudentPass#123")).thenReturn("$2a$10$encoded");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StudentDto created = studentService.createStudent(request);
@@ -82,6 +119,7 @@ class StudentServiceTest {
         assertThat(captor.getValue().getEmail()).isEqualTo("diya@example.edu");
         assertThat(captor.getValue().getPhone()).isNull();
         assertThat(created.getDepartment()).isEqualTo("Computer Science");
+        assertThat(created.getLoginUsername()).isEqualTo("cs2026-002");
     }
 
     @Test
@@ -110,7 +148,8 @@ class StudentServiceTest {
 
     @Test
     void deleteStudentDeletesExistingRecord() {
-        when(studentRepository.existsById(5L)).thenReturn(true);
+        Student existing = buildStudent("CS2026-005", "Test", "test5@example.edu");
+        when(studentRepository.findById(5L)).thenReturn(Optional.of(existing));
 
         studentService.deleteStudent(5L);
 
@@ -119,7 +158,7 @@ class StudentServiceTest {
 
     @Test
     void deleteStudentThrowsNotFoundWhenMissing() {
-        when(studentRepository.existsById(42L)).thenReturn(false);
+        when(studentRepository.findById(42L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> studentService.deleteStudent(42L))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -164,6 +203,54 @@ class StudentServiceTest {
         assertThatThrownBy(() -> studentService.createStudent(request))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("STUDENT role");
+    }
+
+    @Test
+    void departmentAdminOnlySeesOwnDepartmentAndCannotModifyOtherDepartmentStudents() {
+        User hod = new User();
+        hod.setUsername("hod_cs");
+        hod.setRole(Role.ADMIN);
+        hod.setDepartment("Computer Science");
+        Authentication hodAuth = UsernamePasswordAuthenticationToken.authenticated(
+                "hod_cs", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        Student csStudent = buildStudent("CS01", "Asha", "asha@smartcampus.edu");
+        csStudent.setDepartment("Computer Science");
+        Student eceStudent = buildStudent("EC01", "Vikram", "vikram@smartcampus.edu");
+        eceStudent.setDepartment("Electronics");
+
+        when(userRepository.findByUsername("hod_cs")).thenReturn(Optional.of(hod));
+        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(csStudent, eceStudent));
+
+        List<StudentDto> visible = studentService.getAllStudents(hodAuth);
+        assertThat(visible).hasSize(1);
+        assertThat(visible.get(0).getRollNumber()).isEqualTo("CS01");
+
+        StudentDto crossDeptCreate = buildDto("EC02", "Kiran", "kiran@smartcampus.edu", "9876543219");
+        crossDeptCreate.setDepartment("Electronics");
+        assertThatThrownBy(() -> studentService.createStudent(crossDeptCreate, hodAuth))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("Department Admin");
+    }
+
+    @Test
+    void globalAdminCanAccessAllDepartments() {
+        User globalAdmin = new User();
+        globalAdmin.setUsername("admin");
+        globalAdmin.setRole(Role.ADMIN);
+        globalAdmin.setDepartment(null);
+        Authentication adminAuth = UsernamePasswordAuthenticationToken.authenticated(
+                "admin", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        Student csStudent = buildStudent("CS01", "Asha", "asha@smartcampus.edu");
+        csStudent.setDepartment("Computer Science");
+        Student eceStudent = buildStudent("EC01", "Vikram", "vikram@smartcampus.edu");
+        eceStudent.setDepartment("Electronics");
+
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(globalAdmin));
+        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(csStudent, eceStudent));
+
+        assertThat(studentService.getAllStudents(adminAuth)).hasSize(2);
     }
 
     private Student buildStudent(String rollNumber, String name, String email) {

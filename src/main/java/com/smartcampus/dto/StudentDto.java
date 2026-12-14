@@ -1,5 +1,6 @@
 package com.smartcampus.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -39,12 +40,19 @@ public class StudentDto {
     @Max(value = 12, message = "Semester must be at most 12")
     private Integer semester;
 
+    @Size(max = 20, message = "Section must be at most 20 characters")
+    private String section;
+
     private LocalDate joiningDate;
 
     private Long userId;
 
-    @Size(max = 50, message = "Login username must be at most 50 characters")
+    @Size(max = 80, message = "Login username must be at most 80 characters")
     private String loginUsername;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(min = 8, max = 100, message = "Initial password must be between 8 and 100 characters")
+    private String initialPassword;
 
     public Long getId() {
         return id;
@@ -102,6 +110,14 @@ public class StudentDto {
         this.semester = semester;
     }
 
+    public String getSection() {
+        return section;
+    }
+
+    public void setSection(String section) {
+        this.section = section;
+    }
+
     public LocalDate getJoiningDate() {
         return joiningDate;
     }
@@ -124,5 +140,13 @@ public class StudentDto {
 
     public void setLoginUsername(String loginUsername) {
         this.loginUsername = loginUsername;
+    }
+
+    public String getInitialPassword() {
+        return initialPassword;
+    }
+
+    public void setInitialPassword(String initialPassword) {
+        this.initialPassword = initialPassword;
     }
 }

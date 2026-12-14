@@ -6,15 +6,21 @@ import com.smartcampus.entity.Attendance;
 import com.smartcampus.entity.AttendanceStatus;
 import com.smartcampus.entity.Faculty;
 import com.smartcampus.entity.FacultyStatus;
+import com.smartcampus.entity.FacultySubjectAssignment;
 import com.smartcampus.entity.Student;
+import com.smartcampus.entity.Subject;
 import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.AttendanceRepository;
 import com.smartcampus.repository.FacultyRepository;
+import com.smartcampus.repository.FacultySubjectAssignmentRepository;
 import com.smartcampus.repository.StudentRepository;
+import com.smartcampus.repository.StudentSubjectEnrollmentRepository;
+import com.smartcampus.repository.SubjectRepository;
 import com.smartcampus.repository.UserRepository;
+import com.smartcampus.security.AdminScopeHelper;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -24,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,16 +41,25 @@ public class AttendanceService {
     private final StudentRepository studentRepository;
     private final FacultyRepository facultyRepository;
     private final UserRepository userRepository;
+    private final SubjectRepository subjectRepository;
+    private final FacultySubjectAssignmentRepository assignmentRepository;
+    private final StudentSubjectEnrollmentRepository enrollmentRepository;
 
     public AttendanceService(
             AttendanceRepository attendanceRepository,
             StudentRepository studentRepository,
             FacultyRepository facultyRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            SubjectRepository subjectRepository,
+            FacultySubjectAssignmentRepository assignmentRepository,
+            StudentSubjectEnrollmentRepository enrollmentRepository) {
         this.attendanceRepository = attendanceRepository;
         this.studentRepository = studentRepository;
         this.facultyRepository = facultyRepository;
         this.userRepository = userRepository;
+        this.subjectRepository = subjectRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.enrollmentRepository = enrollmentRepository;
     }
 
     public List<AttendanceDto> getAttendanceRecords(
@@ -59,11 +75,32 @@ public class AttendanceService {
                 throw new AccessDeniedException("Students can view only their own attendance records");
             }
             records = attendanceRepository.findByStudentIdOrderByAttendanceDateDescIdDesc(ownStudent.getId());
+        } else if (isFacultyUser(authentication)) {
+            Faculty ownFaculty = resolveAuthenticatedFaculty(authentication);
+            List<FacultySubjectAssignment> assignments = assignmentRepository.findByFacultyIdOrderByIdAsc(ownFaculty.getId());
+            if (studentIdFilter != null) {
+                validateId(studentIdFilter, "Student id");
+                records = attendanceRepository.findByStudentIdOrderByAttendanceDateDescIdDesc(studentIdFilter).stream()
+                        .filter(record -> isFacultyRecordVisible(record, ownFaculty, assignments))
+                        .toList();
+            } else {
+                records = attendanceRepository.findAllByOrderByAttendanceDateDescIdDesc().stream()
+                        .filter(record -> isFacultyRecordVisible(record, ownFaculty, assignments))
+                        .toList();
+            }
         } else if (studentIdFilter != null) {
             validateId(studentIdFilter, "Student id");
+            Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+            if (restrictedDept.isPresent()) {
+                Student targetStudent = findStudent(studentIdFilter);
+                AdminScopeHelper.requireDepartmentAccess(targetStudent.getDepartment(), authentication, userRepository, "view attendance");
+            }
             records = attendanceRepository.findByStudentIdOrderByAttendanceDateDescIdDesc(studentIdFilter);
         } else {
-            records = attendanceRepository.findAllByOrderByAttendanceDateDescIdDesc();
+            Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+            records = attendanceRepository.findAllByOrderByAttendanceDateDescIdDesc().stream()
+                    .filter(record -> AdminScopeHelper.matchesDepartment(record.getStudent().getDepartment(), restrictedDept))
+                    .toList();
         }
 
         String normalizedSubject = normalizeOptional(subjectFilter);
@@ -85,18 +122,42 @@ public class AttendanceService {
             if (!attendance.getStudent().getId().equals(ownStudent.getId())) {
                 throw new AccessDeniedException("Students can view only their own attendance records");
             }
+        } else if (isFacultyUser(authentication)) {
+            Faculty ownFaculty = resolveAuthenticatedFaculty(authentication);
+            List<FacultySubjectAssignment> assignments = assignmentRepository.findByFacultyIdOrderByIdAsc(ownFaculty.getId());
+            if (!isFacultyRecordVisible(attendance, ownFaculty, assignments)) {
+                throw new AccessDeniedException("Faculty can view only attendance records for their assigned subjects");
+            }
+        } else {
+            AdminScopeHelper.requireDepartmentAccess(
+                    attendance.getStudent().getDepartment(),
+                    authentication,
+                    userRepository,
+                    "view attendance");
         }
         return toDto(attendance);
     }
 
     @Transactional
     public AttendanceDto markAttendance(AttendanceDto dto) {
-        String subject = normalizeRequired(dto.getSubject());
+        return markAttendance(dto, null);
+    }
+
+    @Transactional
+    public AttendanceDto markAttendance(AttendanceDto dto, Authentication authentication) {
+        Subject subjectEntity = resolveOptionalSubject(dto.getSubjectId());
+        String subject = subjectEntity != null ? subjectEntity.getSubjectName() : normalizeRequired(dto.getSubject());
+        String section = normalizeOptional(dto.getSection());
         Student student = findStudent(dto.getStudentId());
+        AdminScopeHelper.requireDepartmentAccess(student.getDepartment(), authentication, userRepository, "mark attendance");
         Faculty faculty = findFaculty(dto.getFacultyId());
 
         if (faculty.getStatus() == FacultyStatus.INACTIVE) {
             throw new BadRequestException("Cannot mark attendance with an inactive faculty member");
+        }
+
+        if (isFacultyUser(authentication)) {
+            enforceFacultySubjectAttendanceAccess(authentication, faculty, student, subjectEntity, subject, section);
         }
 
         if (attendanceRepository.existsByStudentIdAndSubjectIgnoreCaseAndAttendanceDate(
@@ -109,6 +170,8 @@ public class AttendanceService {
         entity.setFaculty(faculty);
         entity.setAttendanceDate(dto.getDate());
         entity.setSubject(subject);
+        entity.setSubjectEntity(subjectEntity);
+        entity.setSection(section != null ? section.toUpperCase() : normalizeOptional(student.getSection()));
         entity.setStatus(dto.getStatus());
 
         return toDto(attendanceRepository.save(entity));
@@ -116,16 +179,34 @@ public class AttendanceService {
 
     @Transactional
     public AttendanceDto updateAttendance(Long id, AttendanceDto dto) {
+        return updateAttendance(id, dto, null);
+    }
+
+    @Transactional
+    public AttendanceDto updateAttendance(Long id, AttendanceDto dto, Authentication authentication) {
         validateId(id, "Attendance id");
         Attendance existing = attendanceRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Attendance record not found with id: " + id));
+        AdminScopeHelper.requireDepartmentAccess(existing.getStudent().getDepartment(), authentication, userRepository, "update attendance");
 
-        String subject = normalizeRequired(dto.getSubject());
+        Subject subjectEntity = resolveOptionalSubject(dto.getSubjectId());
+        String subject = subjectEntity != null ? subjectEntity.getSubjectName() : normalizeRequired(dto.getSubject());
+        String section = normalizeOptional(dto.getSection());
         Student student = findStudent(dto.getStudentId());
+        AdminScopeHelper.requireDepartmentAccess(student.getDepartment(), authentication, userRepository, "reassign attendance");
         Faculty faculty = findFaculty(dto.getFacultyId());
 
         if (faculty.getStatus() == FacultyStatus.INACTIVE) {
             throw new BadRequestException("Cannot mark attendance with an inactive faculty member");
+        }
+
+        if (isFacultyUser(authentication)) {
+            Faculty ownFaculty = resolveAuthenticatedFaculty(authentication);
+            List<FacultySubjectAssignment> assignments = assignmentRepository.findByFacultyIdOrderByIdAsc(ownFaculty.getId());
+            if (!isFacultyRecordVisible(existing, ownFaculty, assignments)) {
+                throw new AccessDeniedException("Faculty can edit only attendance records for their assigned subjects");
+            }
+            enforceFacultySubjectAttendanceAccess(authentication, faculty, student, subjectEntity, subject, section);
         }
 
         if (attendanceRepository.existsByStudentIdAndSubjectIgnoreCaseAndAttendanceDateAndIdNot(
@@ -137,6 +218,8 @@ public class AttendanceService {
         existing.setFaculty(faculty);
         existing.setAttendanceDate(dto.getDate());
         existing.setSubject(subject);
+        existing.setSubjectEntity(subjectEntity);
+        existing.setSection(section != null ? section.toUpperCase() : normalizeOptional(student.getSection()));
         existing.setStatus(dto.getStatus());
 
         return toDto(attendanceRepository.save(existing));
@@ -144,8 +227,18 @@ public class AttendanceService {
 
     @Transactional
     public void deleteAttendance(Long id) {
+        deleteAttendance(id, null);
+    }
+
+    @Transactional
+    public void deleteAttendance(Long id, Authentication authentication) {
         validateId(id, "Attendance id");
-        if (!attendanceRepository.existsById(id)) {
+        Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+        if (restrictedDept.isPresent()) {
+            Attendance existing = attendanceRepository.findWithDetailsById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Attendance record not found with id: " + id));
+            AdminScopeHelper.requireDepartmentAccess(existing.getStudent().getDepartment(), authentication, userRepository, "delete attendance");
+        } else if (!attendanceRepository.existsById(id)) {
             throw new ResourceNotFoundException("Attendance record not found with id: " + id);
         }
         attendanceRepository.deleteById(id);
@@ -173,6 +266,7 @@ public class AttendanceService {
         if (studentIdFilter != null) {
             validateId(studentIdFilter, "Student id");
             Student student = findStudent(studentIdFilter);
+            AdminScopeHelper.requireDepartmentAccess(student.getDepartment(), authentication, userRepository, "view attendance summaries");
             List<Attendance> studentRecords = filterBySubject(
                     attendanceRepository.findByStudentIdOrderByAttendanceDateDescIdDesc(studentIdFilter),
                     normalizedSubject
@@ -180,11 +274,16 @@ public class AttendanceService {
             return List.of(buildSummary(student, studentRecords));
         }
 
-        List<Student> students = studentRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
+        Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+        List<Student> students = studentRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
+                .filter(student -> AdminScopeHelper.matchesDepartment(student.getDepartment(), restrictedDept))
+                .toList();
         List<Attendance> allRecords = filterBySubject(
                 attendanceRepository.findAllByOrderByAttendanceDateDescIdDesc(),
                 normalizedSubject
-        );
+        ).stream()
+                .filter(record -> AdminScopeHelper.matchesDepartment(record.getStudent().getDepartment(), restrictedDept))
+                .toList();
 
         Map<Long, List<Attendance>> byStudent = allRecords.stream()
                 .collect(Collectors.groupingBy(record -> record.getStudent().getId()));
@@ -227,12 +326,92 @@ public class AttendanceService {
         );
     }
 
+    private boolean isFacultyUser(Authentication authentication) {
+        return hasRole(authentication, "ROLE_FACULTY");
+    }
+
     private boolean isStudentUser(Authentication authentication) {
+        return hasRole(authentication, "ROLE_STUDENT");
+    }
+
+    private boolean hasRole(Authentication authentication, String role) {
         if (authentication == null) {
             return false;
         }
         return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_STUDENT".equals(authority.getAuthority()));
+                .anyMatch(authority -> role.equals(authority.getAuthority()));
+    }
+
+    private void enforceFacultySubjectAttendanceAccess(
+            Authentication authentication,
+            Faculty targetFaculty,
+            Student student,
+            Subject subjectEntity,
+            String subjectName,
+            String section) {
+        Faculty ownFaculty = resolveAuthenticatedFaculty(authentication);
+        if (!targetFaculty.getId().equals(ownFaculty.getId())) {
+            throw new AccessDeniedException("Faculty can only mark attendance under their own profile");
+        }
+
+        List<FacultySubjectAssignment> assignments = assignmentRepository.findByFacultyIdOrderByIdAsc(ownFaculty.getId());
+        if (subjectEntity != null) {
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    a.getSubject().getId().equals(subjectEntity.getId())
+                            && (section == null || a.getSection().equalsIgnoreCase(section)));
+            if (!assigned) {
+                throw new AccessDeniedException("You are not assigned to teach the selected subject and section");
+            }
+            if (!enrollmentRepository.existsByStudentIdAndSubjectId(student.getId(), subjectEntity.getId())) {
+                throw new BadRequestException("Selected student is not enrolled in this subject");
+            }
+            return;
+        }
+
+        boolean assignedByName = assignments.stream().anyMatch(a ->
+                a.getSubject().getSubjectName().trim().equalsIgnoreCase(subjectName)
+                        && (section == null || a.getSection().equalsIgnoreCase(section)));
+        if (!assignedByName) {
+            throw new AccessDeniedException("Faculty can mark or update attendance only for their assigned subjects");
+        }
+        Optional<FacultySubjectAssignment> matchedAssignment = assignments.stream()
+                .filter(a -> a.getSubject().getSubjectName().trim().equalsIgnoreCase(subjectName))
+                .findFirst();
+        if (matchedAssignment.isPresent() && !enrollmentRepository.existsByStudentIdAndSubjectId(
+                student.getId(), matchedAssignment.get().getSubject().getId())) {
+            throw new BadRequestException("Selected student is not enrolled in this subject");
+        }
+    }
+
+    private boolean isFacultyRecordVisible(
+            Attendance record,
+            Faculty ownFaculty,
+            List<FacultySubjectAssignment> assignments) {
+        if (record.getFaculty().getId().equals(ownFaculty.getId())) {
+            return true;
+        }
+        return assignments.stream().anyMatch(a ->
+                (record.getSubjectEntity() != null && record.getSubjectEntity().getId().equals(a.getSubject().getId()))
+                        || record.getSubject().trim().equalsIgnoreCase(a.getSubject().getSubjectName().trim()));
+    }
+
+    private Subject resolveOptionalSubject(Long subjectId) {
+        if (subjectId == null) {
+            return null;
+        }
+        validateId(subjectId, "Subject id");
+        return subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Subject not found with id: " + subjectId));
+    }
+
+    private Faculty resolveAuthenticatedFaculty(Authentication authentication) {
+        String username = authentication.getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User account not found: " + username));
+        return facultyRepository.findByUserId(user.getId())
+                .or(() -> facultyRepository.findByEmailIgnoreCase(user.getEmail()))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No faculty profile is linked to account '" + user.getEmail() + "'"));
     }
 
     private Student resolveAuthenticatedStudent(Authentication authentication) {
@@ -273,6 +452,8 @@ public class AttendanceService {
         dto.setStudentRollNumber(attendance.getStudent().getRollNumber());
         dto.setDate(attendance.getAttendanceDate());
         dto.setSubject(attendance.getSubject());
+        dto.setSubjectId(attendance.getSubjectEntity() != null ? attendance.getSubjectEntity().getId() : null);
+        dto.setSection(attendance.getSection());
         dto.setFacultyId(attendance.getFaculty().getId());
         dto.setFacultyName(attendance.getFaculty().getName());
         dto.setFacultyCode(attendance.getFaculty().getFacultyId());

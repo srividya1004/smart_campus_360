@@ -56,21 +56,26 @@ public class AttendanceController {
     }
 
     @PostMapping
-    public ResponseEntity<AttendanceDto> markAttendance(@Valid @RequestBody AttendanceDto attendanceDto) {
-        AttendanceDto created = attendanceService.markAttendance(attendanceDto);
+    public ResponseEntity<AttendanceDto> markAttendance(
+            @Valid @RequestBody AttendanceDto attendanceDto,
+            Authentication authentication) {
+        AttendanceDto created = attendanceService.markAttendance(attendanceDto, authentication);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<AttendanceDto> updateAttendance(
             @PathVariable Long id,
-            @Valid @RequestBody AttendanceDto attendanceDto) {
-        return ResponseEntity.ok(attendanceService.updateAttendance(id, attendanceDto));
+            @Valid @RequestBody AttendanceDto attendanceDto,
+            Authentication authentication) {
+        return ResponseEntity.ok(attendanceService.updateAttendance(id, attendanceDto, authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAttendance(@PathVariable Long id) {
-        attendanceService.deleteAttendance(id);
+    public ResponseEntity<Void> deleteAttendance(
+            @PathVariable Long id,
+            Authentication authentication) {
+        attendanceService.deleteAttendance(id, authentication);
         return ResponseEntity.noContent().build();
     }
 }

@@ -35,4 +35,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     boolean existsByFacultyId(Long facultyId);
 
     boolean existsByStudentId(Long studentId);
+
+    boolean existsBySubjectEntityId(Long subjectId);
+
+    List<Attendance> findBySubjectEntityId(Long subjectId);
 }

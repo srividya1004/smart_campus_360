@@ -49,7 +49,7 @@
                         <div class="form-grid">
                             <div class="field">
                                 <label for="department">Department</label>
-                                <input id="department" placeholder="e.g. Computer Science" required>
+                                <select id="department" required onchange="onTimetableDeptChange()"></select>
                             </div>
 
                             <div class="field">
@@ -123,6 +123,9 @@
                                 </span>
                                 <input id="search" placeholder="Search subject, room, faculty..." oninput="renderTimetable()">
                             </div>
+                            <select id="filterDepartment" style="width: auto;" onchange="renderTimetable()" aria-label="Filter by department">
+                                <option value="">All Departments</option>
+                            </select>
                             <select id="filterSection" style="width: auto;" onchange="renderTimetable()" aria-label="Filter by section">
                                 <option value="">All Sections</option>
                             </select>
@@ -215,10 +218,13 @@
 
     function resetFilters() {
         document.getElementById("search").value = "";
+        document.getElementById("filterDepartment").value = "";
         document.getElementById("filterSection").value = "";
         document.getElementById("filterDay").value = "";
         renderTimetable();
     }
+
+    let activeDepartments = [];
 
     async function initPage() {
         currentUser = await SmartCampusApp.fetchCurrentUser(true);
@@ -239,10 +245,19 @@
         });
 
         document.getElementById("timetableWorkspace").classList.remove("hidden");
+        activeDepartments = await SmartCampusApp.fetchDepartments(true);
+        populateTimetableDepartmentFilters();
 
         if (isAdmin) {
             document.getElementById("addEntryBtn").classList.remove("hidden");
             document.getElementById("workspaceBadge").textContent = "Admin Scheduler";
+            SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+                departments: activeDepartments,
+                user: currentUser,
+                valueField: "name",
+                placeholder: "Select Department",
+                emptyText: "No departments available"
+            });
             await loadFacultyDropdown();
         } else {
             document.getElementById("actionsHeader").classList.add("hidden");
@@ -259,6 +274,41 @@
 
         await SmartCampusApp.ensureCsrfToken();
         await loadTimetable();
+    }
+
+    function populateTimetableDepartmentFilters() {
+        const filterEl = document.getElementById("filterDepartment");
+        if (SmartCampusApp.isDepartmentAdmin(currentUser)) {
+            filterEl.classList.add("hidden");
+            return;
+        }
+        SmartCampusApp.populateDepartmentSelect(filterEl, {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "All Departments",
+            includeAllOption: true
+        });
+    }
+
+    function onTimetableDeptChange() {
+        const deptName = document.getElementById("department").value.trim().toLowerCase();
+        populateFilteredFacultyDropdown(deptName);
+    }
+
+    function populateFilteredFacultyDropdown(deptNameFilter = "") {
+        const select = document.getElementById("facultyId");
+        const activeFaculty = facultyList.filter(f =>
+            f.status === "ACTIVE" && (!deptNameFilter || (f.department || "").toLowerCase() === deptNameFilter)
+        );
+        if (activeFaculty.length === 0) {
+            select.innerHTML = `<option value="">No active faculty available</option>`;
+        } else {
+            select.innerHTML = `<option value="">Select faculty...</option>` +
+                activeFaculty.map(f =>
+                    `<option value="${f.id}">${SmartCampusApp.escapeHtml(f.facultyId)} - ${SmartCampusApp.escapeHtml(f.name)} (${SmartCampusApp.escapeHtml(f.department)})</option>`
+                ).join("");
+        }
     }
 
     async function loadFacultyDropdown() {
@@ -323,6 +373,7 @@
 
     function renderTimetable() {
         const search = document.getElementById("search").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("filterDepartment").value.trim().toLowerCase();
         const sectionFilter = document.getElementById("filterSection").value;
         const dayFilter = document.getElementById("filterDay").value;
         const colSpan = isAdmin ? 9 : 8;
@@ -336,9 +387,10 @@
                 e.facultyName,
                 e.facultyCode
             ].some(v => (v || "").toLowerCase().includes(search));
+            const matchesDept = !deptFilter || (e.department || "").trim().toLowerCase() === deptFilter;
             const matchesSection = !sectionFilter || e.section === sectionFilter;
             const matchesDay = !dayFilter || e.dayOfWeek === dayFilter;
-            return matchesSearch && matchesSection && matchesDay;
+            return matchesSearch && matchesDept && matchesSection && matchesDay;
         });
 
         const uniqueSubjects = new Set(entries.map(e => e.subject));
@@ -429,6 +481,14 @@
         if (!isAdmin) return;
         editingId = null;
         document.getElementById("timetableForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        onTimetableDeptChange();
         document.getElementById("dayOfWeek").value = "MONDAY";
         document.getElementById("formTitle").textContent = "Add Timetable Entry";
         document.getElementById("formSubtitle").textContent = "Overlapping faculty, classroom, or department/semester/section schedules are automatically blocked.";
@@ -447,7 +507,16 @@
         if (!e) return;
 
         editingId = id;
-        document.getElementById("department").value = e.department;
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: e.department || "",
+            allowLegacyValue: true
+        });
+        onTimetableDeptChange();
         document.getElementById("semester").value = e.semester;
         document.getElementById("section").value = e.section;
         document.getElementById("subject").value = e.subject;

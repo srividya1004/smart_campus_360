@@ -5,9 +5,15 @@ import com.smartcampus.dto.LearningProgressUpdateDto;
 import com.smartcampus.dto.LearningResourceDto;
 import com.smartcampus.dto.PlacementDriveDto;
 import com.smartcampus.dto.PlacementGapAnalysisDto;
+import com.smartcampus.dto.RoleAssessmentSubmitDto;
+import com.smartcampus.dto.RoleGapHistorySummaryDto;
+import com.smartcampus.dto.RoleGapResultDto;
+import com.smartcampus.dto.RoleQuestionStudentDto;
 import com.smartcampus.dto.StudentResourceProgressDto;
 import com.smartcampus.dto.StudentSkillAssessmentDto;
+import com.smartcampus.dto.TargetRoleSummaryDto;
 import com.smartcampus.entity.SkillCategory;
+import com.smartcampus.entity.TargetJobRole;
 import com.smartcampus.service.PlacementGapService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,6 +40,39 @@ public class PlacementGapController {
 
     public PlacementGapController(PlacementGapService placementGapService) {
         this.placementGapService = placementGapService;
+    }
+
+    // ---- Role-Based Gap Analyzer (Target Roles, Role Questions, Assessments & History) ----
+
+    @GetMapping("/roles")
+    public List<TargetRoleSummaryDto> getTargetRoles() {
+        return placementGapService.getTargetRoles();
+    }
+
+    @GetMapping("/roles/{role}/questions")
+    public List<RoleQuestionStudentDto> getRoleQuestions(@PathVariable TargetJobRole role) {
+        return placementGapService.getRoleQuestions(role);
+    }
+
+    @PostMapping("/roles/{role}/assess")
+    public ResponseEntity<RoleGapResultDto> assessTargetRole(
+            @PathVariable TargetJobRole role,
+            @Valid @RequestBody RoleAssessmentSubmitDto submission,
+            Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(placementGapService.assessTargetRole(role, submission, authentication));
+    }
+
+    @GetMapping("/assessments/me")
+    public List<RoleGapHistorySummaryDto> getMyRoleAssessmentHistory(Authentication authentication) {
+        return placementGapService.getMyRoleAssessmentHistory(authentication);
+    }
+
+    @GetMapping("/assessments/{id}")
+    public ResponseEntity<RoleGapResultDto> getMyRoleAssessmentDetail(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(placementGapService.getMyRoleAssessmentDetail(id, authentication));
     }
 
     // ---- Drives listing for requirement setup & gap analysis ----

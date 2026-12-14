@@ -24,6 +24,11 @@ public class AttendanceDto {
     @Size(max = 120, message = "Subject must be at most 120 characters")
     private String subject;
 
+    private Long subjectId;
+
+    @Size(max = 20, message = "Section must be at most 20 characters")
+    private String section;
+
     @NotNull(message = "Faculty is required")
     private Long facultyId;
 
@@ -79,6 +84,22 @@ public class AttendanceDto {
 
     public void setSubject(String subject) {
         this.subject = subject;
+    }
+
+    public Long getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(Long subjectId) {
+        this.subjectId = subjectId;
+    }
+
+    public String getSection() {
+        return section;
+    }
+
+    public void setSection(String section) {
+        this.section = section;
     }
 
     public Long getFacultyId() {

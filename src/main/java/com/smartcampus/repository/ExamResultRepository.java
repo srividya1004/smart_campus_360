@@ -26,4 +26,6 @@ public interface ExamResultRepository extends JpaRepository<ExamResult, Long> {
     boolean existsByExaminationIdAndStudentIdAndIdNot(Long examId, Long studentId, Long id);
 
     boolean existsByExaminationId(Long examId);
+
+    boolean existsByStudentId(Long studentId);
 }

@@ -112,8 +112,8 @@
                             </div>
 
                             <div class="field">
-                                <label for="department">Department</label>
-                                <input id="department" placeholder="e.g. Computer Science" required>
+                                <label for="department">Department <span class="field-hint" id="departmentHint"></span></label>
+                                <select id="department" required></select>
                             </div>
 
                             <div class="field">
@@ -133,6 +133,16 @@
                                     <option value="INACTIVE">Inactive</option>
                                 </select>
                             </div>
+
+                            <div class="field">
+                                <label for="loginUsername">Login Username <span class="field-hint">(Auto-defaults from Faculty ID)</span></label>
+                                <input id="loginUsername" maxlength="80" placeholder="e.g. f006">
+                            </div>
+
+                            <div class="field">
+                                <label for="initialPassword">Initial Password <span class="field-hint" id="passwordHint">(Min 8 chars)</span></label>
+                                <input id="initialPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" placeholder="Set initial password (min 8 chars)">
+                            </div>
                         </div>
 
                         <div class="actions">
@@ -150,15 +160,20 @@
                             <h2>Faculty Records</h2>
                             <p style="font-size: 0.85rem; color: var(--sc-muted);">Search by faculty ID, name, email, department, or designation.</p>
                         </div>
-                        <div class="search-box">
-                            <span class="search-icon" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            </span>
-                            <input
-                                id="search"
-                                placeholder="Search faculty..."
-                                oninput="renderFaculty()"
-                            >
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <select id="departmentFilter" style="width: auto;" onchange="renderFaculty()" aria-label="Filter faculty by department">
+                                <option value="">All Departments</option>
+                            </select>
+                            <div class="search-box">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input
+                                    id="search"
+                                    placeholder="Search faculty..."
+                                    oninput="renderFaculty()"
+                                >
+                            </div>
                         </div>
                     </div>
 
@@ -167,6 +182,7 @@
                             <thead>
                             <tr>
                                 <th>Faculty ID</th>
+                                <th>Login Username</th>
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Phone</th>
@@ -199,6 +215,9 @@
     let facultyList = [];
     let editingId = null;
     let isAdmin = false;
+    let lockedDepartment = null;
+    let currentUser = null;
+    let activeDepartments = [];
 
     function renderStatIcons() {
         document.getElementById("statIconTotal").innerHTML = SmartCampusApp.ICONS.faculty;
@@ -226,6 +245,7 @@
 
     function clearSearch() {
         document.getElementById("search").value = "";
+        document.getElementById("departmentFilter").value = "";
         renderFaculty();
     }
 
@@ -252,13 +272,26 @@
         }
 
         isAdmin = user.role === "ADMIN";
+        currentUser = user;
+        lockedDepartment = SmartCampusApp.isDepartmentAdmin(user) ? user.department.trim() : null;
         document.getElementById("facultyWorkspace").classList.remove("hidden");
 
         if (isAdmin) {
             document.getElementById("addFacultyBtn").classList.remove("hidden");
-            document.getElementById("workspaceBadge").textContent = "Admin Registry";
-            document.getElementById("accessLevelLabel").textContent = "Full CRUD";
-            document.getElementById("accessLevelMeta").textContent = "Role: ADMIN";
+            document.getElementById("workspaceBadge").textContent = lockedDepartment
+                ? `HOD Registry · ${lockedDepartment}`
+                : "Global Admin Registry";
+            document.getElementById("workspaceSubtitle").textContent = lockedDepartment
+                ? `Manage faculty profiles and academic assignments for ${lockedDepartment}.`
+                : "Manage faculty profiles, academic departments, designations, and active status.";
+            document.getElementById("accessLevelLabel").textContent = lockedDepartment ? "Dept CRUD" : "Full CRUD";
+            document.getElementById("accessLevelMeta").textContent = lockedDepartment
+                ? `HOD: ${lockedDepartment}`
+                : "Global Admin";
+            if (lockedDepartment) {
+                document.getElementById("departmentHint").textContent = "(Locked to your dept)";
+                document.getElementById("departmentFilter").classList.add("hidden");
+            }
         } else {
             document.getElementById("actionsHeader").classList.add("hidden");
             document.getElementById("workspaceBadge").textContent = "Faculty Directory";
@@ -273,11 +306,19 @@
         }
 
         await SmartCampusApp.ensureCsrfToken();
+        activeDepartments = await SmartCampusApp.fetchDepartments(true);
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
         await loadFaculty();
     }
 
     async function loadFaculty() {
-        const colSpan = isAdmin ? 9 : 8;
+        const colSpan = isAdmin ? 10 : 9;
         renderLoadingRows();
 
         try {
@@ -296,6 +337,7 @@
             }
 
             facultyList = await response.json();
+            populateDepartmentFilter();
             renderFaculty();
         } catch (error) {
             document.getElementById("facultyTable").innerHTML = `
@@ -313,15 +355,39 @@
         }
     }
 
+    function populateDepartmentFilter() {
+        const select = document.getElementById("departmentFilter");
+        const previous = select.value;
+        if (activeDepartments.length > 0) {
+            SmartCampusApp.populateDepartmentSelect(select, {
+                departments: activeDepartments,
+                user: currentUser,
+                valueField: "name",
+                placeholder: "All Departments",
+                includeAllOption: true,
+                currentValue: previous
+            });
+            return;
+        }
+        const depts = Array.from(new Set(facultyList.map(f => (f.department || "").trim()).filter(Boolean))).sort();
+        select.innerHTML = `<option value="">All Departments</option>` + depts
+            .map(d => `<option value="${SmartCampusApp.escapeHtml(d)}">${SmartCampusApp.escapeHtml(d)}</option>`)
+            .join("");
+        if (depts.includes(previous)) select.value = previous;
+    }
+
     function renderFaculty() {
         const searchRaw = document.getElementById("search").value.trim();
         const search = searchRaw.toLowerCase();
-        const colSpan = isAdmin ? 9 : 8;
+        const deptFilter = document.getElementById("departmentFilter").value.trim().toLowerCase();
+        const colSpan = isAdmin ? 10 : 9;
 
-        const filtered = facultyList.filter(f =>
-            [f.facultyId, f.name, f.email, f.department, f.designation]
-                .some(value => (value || "").toLowerCase().includes(search))
-        );
+        const filtered = facultyList.filter(f => {
+            const matchSearch = [f.facultyId, f.name, f.email, f.department, f.designation]
+                .some(value => (value || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (f.department || "").trim().toLowerCase() === deptFilter;
+            return matchSearch && matchDept;
+        });
 
         const activeTotal = facultyList.filter(f => f.status === "ACTIVE").length;
         const departments = new Set(facultyList.map(f => (f.department || "").trim()).filter(Boolean));
@@ -360,6 +426,7 @@
             return `
                 <tr>
                     <td><span class="roll-pill">${SmartCampusApp.escapeHtml(f.facultyId)}</span></td>
+                    <td><code>${SmartCampusApp.escapeHtml(f.username || "-")}</code></td>
                     <td>
                         <div class="student-name-cell">
                             <span class="avatar-circle avatar-soft">${SmartCampusApp.escapeHtml(SmartCampusApp.getInitials(f.name))}</span>
@@ -388,7 +455,19 @@
         if (!isAdmin) return;
         editingId = null;
         document.getElementById("form").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
         document.getElementById("status").value = "ACTIVE";
+        document.getElementById("loginUsername").disabled = false;
+        document.getElementById("loginUsername").value = "";
+        document.getElementById("initialPassword").value = "";
+        document.getElementById("initialPassword").required = true;
+        document.getElementById("passwordHint").textContent = "(Required, min 8 chars)";
         document.getElementById("formTitle").textContent = "Add Faculty Member";
         document.getElementById("formSubtitle").textContent = "Enter faculty credentials, department, and employment status.";
         SmartCampusApp.hideAlert("message");
@@ -411,10 +490,23 @@
         document.getElementById("name").value = f.name;
         document.getElementById("email").value = f.email;
         document.getElementById("phone").value = f.phone || "";
-        document.getElementById("department").value = f.department || "";
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("department"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: lockedDepartment || f.department || "",
+            allowLegacyValue: true
+        });
         document.getElementById("designation").value = f.designation || "";
         document.getElementById("joiningDate").value = f.joiningDate || "";
         document.getElementById("status").value = f.status || "ACTIVE";
+        document.getElementById("loginUsername").value = f.username || "";
+        document.getElementById("loginUsername").disabled = true;
+        document.getElementById("initialPassword").value = "";
+        document.getElementById("initialPassword").required = false;
+        document.getElementById("passwordHint").textContent = "(Optional: enter to reset password)";
 
         SmartCampusApp.hideAlert("message");
         document.getElementById("formTitle").textContent = "Update Faculty Member";
@@ -439,6 +531,14 @@
             joiningDate: document.getElementById("joiningDate").value || null,
             status: document.getElementById("status").value
         };
+        const rawUsername = document.getElementById("loginUsername").value.trim();
+        if (!editingId && rawUsername) {
+            payload.username = rawUsername;
+        }
+        const rawPassword = document.getElementById("initialPassword").value;
+        if (rawPassword && rawPassword.trim()) {
+            payload.initialPassword = rawPassword.trim();
+        }
 
         const url = editingId ? `${API}/${editingId}` : API;
         const method = editingId ? "PUT" : "POST";

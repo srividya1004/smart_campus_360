@@ -37,18 +37,66 @@
 
                 <div class="stats-grid" id="attendanceStats"></div>
 
+                <!-- Student Subject Attendance Analytics & Visual Graphs -->
+                <section class="panel hidden" id="studentAnalyticsPanel">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2>Subject-Wise Attendance &amp; Analytics</h2>
+                            <p style="font-size: 0.85rem; color: var(--sc-muted);">Live breakdown across your enrolled subjects and overall attendance rate.</p>
+                        </div>
+                    </div>
+
+                    <div id="studentChartsContainer" class="hidden" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: stretch; margin-bottom: 22px;">
+                        <div id="overallDonutChart" style="background: var(--sc-bg); border: 1px solid var(--sc-border); border-radius: 14px; padding: 18px; text-align: center;"></div>
+                        <div id="subjectBarChart" style="background: var(--sc-bg); border: 1px solid var(--sc-border); border-radius: 14px; padding: 18px; overflow-x: auto;"></div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Subject</th>
+                                <th>Total Classes</th>
+                                <th>Attended</th>
+                                <th>Absent</th>
+                                <th>Attendance %</th>
+                            </tr>
+                            </thead>
+                            <tbody id="studentSubjectTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <section class="panel form-panel-animate hidden" id="attendanceFormPanel">
                     <div class="panel-header">
                         <div>
                             <h2 id="formTitle">Mark Attendance</h2>
-                            <p id="formSubtitle">Select student, faculty, subject, date, and attendance status.</p>
+                            <p id="formSubtitle">Select subject, section, enrolled student, faculty, date, and attendance status.</p>
                         </div>
                     </div>
 
                     <form id="attendanceForm">
                         <div class="form-grid">
                             <div class="field">
-                                <label for="studentId">Student</label>
+                                <label for="attendanceDept">Department</label>
+                                <select id="attendanceDept" onchange="onAttendanceDeptChange()"></select>
+                            </div>
+
+                            <div class="field">
+                                <label for="subjectId">Assigned / Academic Subject</label>
+                                <select id="subjectId" onchange="onSubjectOrSectionChange()">
+                                    <option value="">Loading subjects...</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="section">Section</label>
+                                <input id="section" maxlength="20" placeholder="e.g. A" oninput="onSectionInputChange()">
+                            </div>
+
+                            <div class="field">
+                                <label for="studentId">Student <span class="field-hint" id="enrolledStudentHint"></span></label>
                                 <select id="studentId" required></select>
                             </div>
 
@@ -62,8 +110,8 @@
                                 <input id="attendanceDate" type="date" required>
                             </div>
 
-                            <div class="field">
-                                <label for="subject">Subject</label>
+                            <div class="field" id="legacySubjectField">
+                                <label for="subject">Subject Title</label>
                                 <input id="subject" placeholder="e.g. Data Structures" required>
                             </div>
 
@@ -177,6 +225,9 @@
     let summaries = [];
     let students = [];
     let facultyList = [];
+    let subjectsList = [];
+    let assignmentsList = [];
+    let activeDepartments = [];
     let editingId = null;
 
     function statusChip(status) {
@@ -243,69 +294,282 @@
 
         if (isStudent) {
             document.getElementById("workspaceBadge").textContent = "Student Attendance";
-            document.getElementById("heroTitle").textContent = "My Attendance";
-            document.getElementById("workspaceSubtitle").textContent = "View your recorded attendance history and calculated overall percentage.";
+            document.getElementById("heroTitle").textContent = "My Attendance & Analytics";
+            document.getElementById("workspaceSubtitle").textContent = "View subject-wise attendance breakdowns, visual graphs, and personal attendance history.";
             document.getElementById("summaryTitle").textContent = "My Attendance Percentage";
             document.getElementById("recordsTitle").textContent = "My Attendance Records";
             document.getElementById("actionsHeader").classList.add("hidden");
+            document.getElementById("studentAnalyticsPanel").classList.remove("hidden");
         } else {
             document.getElementById("markAttendanceBtn").classList.remove("hidden");
             document.getElementById("workspaceBadge").textContent = isAdmin ? "Admin Attendance" : "Faculty Attendance";
             if (!isAdmin) {
-                document.getElementById("workspaceSubtitle").textContent = "Mark class attendance, update entries, and review student attendance percentages.";
+                document.getElementById("workspaceSubtitle").textContent = "Select an assigned subject and section to mark attendance for enrolled students.";
             }
         }
 
         await SmartCampusApp.ensureCsrfToken();
 
         if (canMark) {
+            activeDepartments = await SmartCampusApp.fetchDepartments(true);
             await loadReferenceData();
         }
         await loadAttendanceData();
+        if (isStudent) {
+            await loadStudentAnalytics();
+        }
     }
 
     async function loadReferenceData() {
         try {
-            const [studentsRes, facultyRes] = await Promise.all([
+            const requests = [
                 SmartCampusApp.apiFetch("/api/students"),
-                SmartCampusApp.apiFetch("/api/faculty")
-            ]);
+                SmartCampusApp.apiFetch(isAdmin ? "/api/faculty" : "/api/faculty/me"),
+                SmartCampusApp.apiFetch("/api/academics/subjects"),
+                SmartCampusApp.apiFetch("/api/academics/assignments")
+            ];
+            const [studentsRes, facultyRes, subjectsRes, assignRes] = await Promise.all(requests);
 
-            if (studentsRes.ok) {
-                students = await studentsRes.json();
-            }
+            if (studentsRes.ok) students = await studentsRes.json();
             if (facultyRes.ok) {
-                facultyList = await facultyRes.json();
+                const fData = await facultyRes.json();
+                facultyList = Array.isArray(fData) ? fData : (fData ? [fData] : []);
             }
+            if (subjectsRes.ok) subjectsList = await subjectsRes.json();
+            if (assignRes.ok) assignmentsList = await assignRes.json();
 
             populateDropdowns();
         } catch {
-            SmartCampusApp.showAlert("statusAlert", "warning", "Could not load student or faculty reference lists.");
+            SmartCampusApp.showAlert("statusAlert", "warning", "Could not load student, faculty, or subject reference lists.");
         }
     }
 
     function populateDropdowns() {
-        const studentSelect = document.getElementById("studentId");
-        const facultySelect = document.getElementById("facultyId");
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("attendanceDept"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: isAdmin ? "All Departments" : "Select Department",
+            includeAllOption: isAdmin,
+            emptyText: "No departments available"
+        });
+        onAttendanceDeptChange();
+    }
 
-        if (students.length === 0) {
-            studentSelect.innerHTML = `<option value="">No students available</option>`;
+    function onAttendanceDeptChange() {
+        const deptFilter = document.getElementById("attendanceDept")?.value || "";
+        const filteredSubjects = subjectsList.filter(s =>
+            !deptFilter || (s.department || "").toLowerCase() === deptFilter.toLowerCase()
+        );
+        const subjectSelect = document.getElementById("subjectId");
+        if (filteredSubjects.length === 0) {
+            subjectSelect.innerHTML = isAdmin
+                ? `<option value="">Manual subject entry</option>`
+                : `<option value="">No subjects assigned to you</option>`;
         } else {
-            studentSelect.innerHTML = `<option value="">Select a student...</option>` +
-                students.map(s =>
-                    `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.rollNumber)} - ${SmartCampusApp.escapeHtml(s.name)}</option>`
-                ).join("");
+            const prefix = isAdmin ? `<option value="">Select subject (or enter manually)...</option>` : `<option value="">Select assigned subject...</option>`;
+            subjectSelect.innerHTML = prefix + filteredSubjects.map(s =>
+                `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.subjectCode)} - ${SmartCampusApp.escapeHtml(s.subjectName)} (Sem ${s.semester})</option>`
+            ).join("");
         }
 
-        const activeFaculty = facultyList.filter(f => f.status === "ACTIVE");
+        if (isAdmin) {
+            const filteredStudents = students.filter(s =>
+                !deptFilter || (s.department || "").toLowerCase() === deptFilter.toLowerCase()
+            );
+            populateStudentSelect(filteredStudents);
+        } else {
+            populateStudentSelect([], "(Select an assigned subject first)");
+        }
+
+        const facultySelect = document.getElementById("facultyId");
+        const activeFaculty = facultyList.filter(f =>
+            f.status === "ACTIVE" && (!deptFilter || (f.department || "").toLowerCase() === deptFilter.toLowerCase())
+        );
         if (activeFaculty.length === 0) {
             facultySelect.innerHTML = `<option value="">No active faculty available</option>`;
+        } else if (!isAdmin && activeFaculty.length === 1) {
+            const self = activeFaculty[0];
+            facultySelect.innerHTML = `<option value="${self.id}" selected>${SmartCampusApp.escapeHtml(self.facultyId)} - ${SmartCampusApp.escapeHtml(self.name)}</option>`;
         } else {
             facultySelect.innerHTML = `<option value="">Select faculty...</option>` +
                 activeFaculty.map(f =>
                     `<option value="${f.id}">${SmartCampusApp.escapeHtml(f.facultyId)} - ${SmartCampusApp.escapeHtml(f.name)}</option>`
                 ).join("");
         }
+    }
+
+    function populateStudentSelect(list, hintText = "") {
+        const studentSelect = document.getElementById("studentId");
+        const hintEl = document.getElementById("enrolledStudentHint");
+        hintEl.textContent = hintText;
+        if (!list || list.length === 0) {
+            studentSelect.innerHTML = `<option value="">No students available</option>`;
+        } else {
+            studentSelect.innerHTML = `<option value="">Select a student...</option>` +
+                list.map(s => {
+                    const roll = s.studentRollNumber || s.rollNumber;
+                    const name = s.studentName || s.name;
+                    const id = s.studentId || s.id;
+                    const sec = s.section || s.studentSection;
+                    const secSuffix = sec ? ` (Sec ${sec})` : "";
+                    return `<option value="${id}">${SmartCampusApp.escapeHtml(roll)} - ${SmartCampusApp.escapeHtml(name)}${SmartCampusApp.escapeHtml(secSuffix)}</option>`;
+                }).join("");
+        }
+    }
+
+    let sectionRefreshTimer = null;
+    function onSectionInputChange() {
+        clearTimeout(sectionRefreshTimer);
+        sectionRefreshTimer = setTimeout(() => onSubjectOrSectionChange(false), 250);
+    }
+
+    async function onSubjectOrSectionChange(autoFillSection = true) {
+        const subjectIdVal = document.getElementById("subjectId").value;
+        const subjectInput = document.getElementById("subject");
+        const sectionInput = document.getElementById("section");
+
+        if (!subjectIdVal) {
+            subjectInput.readOnly = false;
+            if (isAdmin) {
+                populateStudentSelect(students);
+            } else {
+                populateStudentSelect([], "(Select an assigned subject first)");
+            }
+            return;
+        }
+
+        const sub = subjectsList.find(s => String(s.id) === subjectIdVal);
+        if (sub) {
+            subjectInput.value = sub.subjectName;
+            subjectInput.readOnly = true;
+            if (autoFillSection && !isAdmin && !sectionInput.value.trim()) {
+                const matchAssign = assignmentsList.find(a => String(a.subjectId) === subjectIdVal);
+                if (matchAssign && matchAssign.section) {
+                    sectionInput.value = matchAssign.section;
+                }
+            }
+        }
+
+        const sectionVal = sectionInput.value.trim();
+        const params = new URLSearchParams({ subjectId: subjectIdVal });
+        if (sectionVal) params.append("section", sectionVal);
+
+        try {
+            const res = await SmartCampusApp.apiFetch(`/api/academics/enrollments?${params.toString()}`);
+            if (res.ok) {
+                const enrolled = await res.json();
+                populateStudentSelect(enrolled, `(${enrolled.length} enrolled)`);
+            } else {
+                populateStudentSelect([], "(Not assigned for this section)");
+            }
+        } catch {
+            populateStudentSelect([]);
+        }
+    }
+
+    async function loadStudentAnalytics() {
+        const table = document.getElementById("studentSubjectTable");
+        const chartsContainer = document.getElementById("studentChartsContainer");
+        try {
+            const res = await SmartCampusApp.apiFetch("/api/academics/student/overview");
+            if (!res.ok) {
+                const msg = await SmartCampusApp.extractErrorMessage(res, "No student academic profile linked.");
+                chartsContainer.classList.add("hidden");
+                table.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>Analytics Unavailable</h3><p>${SmartCampusApp.escapeHtml(msg)}</p></div></td></tr>`;
+                return;
+            }
+
+            const overview = await res.json();
+            const subjects = Array.isArray(overview.subjectAttendance) ? overview.subjectAttendance : [];
+            if (subjects.length === 0 && overview.totalClasses === 0) {
+                chartsContainer.classList.add("hidden");
+                table.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No records available</h3><p>You have no enrolled subjects or attendance sessions recorded yet.</p></div></td></tr>`;
+                return;
+            }
+
+            chartsContainer.classList.remove("hidden");
+            renderStudentDonutChart(overview);
+            renderStudentSubjectBarChart(subjects);
+
+            if (subjects.length === 0) {
+                table.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No subject records available</h3></div></td></tr>`;
+                return;
+            }
+
+            table.innerHTML = subjects.map(s => `
+                <tr>
+                    <td><span class="roll-pill">${SmartCampusApp.escapeHtml(s.subjectCode || "-")}</span></td>
+                    <td><strong>${SmartCampusApp.escapeHtml(s.subjectName)}</strong></td>
+                    <td>${s.totalClasses}</td>
+                    <td>${s.attendedClasses} <span style="font-size:0.78rem;color:var(--sc-muted);">(${s.presentCount}P, ${s.lateCount}L)</span></td>
+                    <td>${s.absentCount}</td>
+                    <td>${s.totalClasses === 0 ? `<span style="color:var(--sc-muted);">No classes yet</span>` : percentageCell(s.attendancePercentage)}</td>
+                </tr>
+            `).join("");
+        } catch {
+            chartsContainer.classList.add("hidden");
+            table.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>Unable to load subject analytics</h3></div></td></tr>`;
+        }
+    }
+
+    function renderStudentDonutChart(overview) {
+        const pct = Number(overview.overallAttendancePercentage || 0);
+        const radius = 52;
+        const circumference = 2 * Math.PI * radius;
+        const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
+        const strokeColor = pct < 65 ? "#e11d48" : (pct < 75 ? "#d97706" : "#8064e8");
+
+        document.getElementById("overallDonutChart").innerHTML = `
+            <div style="font-size:0.82rem;font-weight:700;color:var(--sc-navy);margin-bottom:8px;">Overall Attendance</div>
+            <svg width="136" height="136" viewBox="0 0 136 136" role="img" aria-label="Overall attendance ${pct.toFixed(1)} percent">
+                <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+                <circle cx="68" cy="68" r="${radius}" fill="none" stroke="${strokeColor}" stroke-width="12"
+                        stroke-linecap="round"
+                        stroke-dasharray="${circumference.toFixed(2)}"
+                        stroke-dashoffset="${offset.toFixed(2)}"
+                        transform="rotate(-90 68 68)"/>
+                <text x="68" y="65" text-anchor="middle" font-size="22" font-weight="800" fill="#101b3d">${pct.toFixed(1)}%</text>
+                <text x="68" y="84" text-anchor="middle" font-size="11" fill="#64748b">${overview.attendedClasses}/${overview.totalClasses} classes</text>
+            </svg>
+        `;
+    }
+
+    function renderStudentSubjectBarChart(subjects) {
+        const container = document.getElementById("subjectBarChart");
+        if (!subjects || subjects.length === 0) {
+            container.innerHTML = `<p style="color:var(--sc-muted);font-size:0.88rem;">No subject-wise classes recorded yet.</p>`;
+            return;
+        }
+        const barHeight = 26;
+        const rowGap = 16;
+        const topPad = 14;
+        const labelWidth = 150;
+        const barMaxWidth = 340;
+        const svgWidth = labelWidth + barMaxWidth + 78;
+        const svgHeight = topPad + subjects.length * (barHeight + rowGap) + 6;
+
+        const rows = subjects.map((s, idx) => {
+            const y = topPad + idx * (barHeight + rowGap);
+            const pct = Number(s.attendancePercentage || 0);
+            const width = s.totalClasses === 0 ? 0 : Math.max(4, (Math.min(100, Math.max(0, pct)) / 100) * barMaxWidth);
+            const color = pct < 65 ? "#e11d48" : (pct < 75 ? "#f59e0b" : "#49358c");
+            const label = (s.subjectCode && s.subjectCode !== "-") ? `${s.subjectCode}` : s.subjectName.slice(0, 18);
+            const valueText = s.totalClasses === 0 ? "0 classes" : `${pct.toFixed(1)}% (${s.attendedClasses}/${s.totalClasses})`;
+            return `
+                <text x="0" y="${y + 17}" font-size="12" font-weight="600" fill="#101b3d">${SmartCampusApp.escapeHtml(label)}</text>
+                <rect x="${labelWidth}" y="${y}" width="${barMaxWidth}" height="${barHeight}" rx="6" fill="#e2e8f0"/>
+                ${width > 0 ? `<rect x="${labelWidth}" y="${y}" width="${width.toFixed(1)}" height="${barHeight}" rx="6" fill="${color}"/>` : ""}
+                <text x="${labelWidth + barMaxWidth + 10}" y="${y + 17}" font-size="11.5" font-weight="600" fill="#334155">${SmartCampusApp.escapeHtml(valueText)}</text>
+            `;
+        }).join("");
+
+        container.innerHTML = `
+            <div style="font-size:0.82rem;font-weight:700;color:var(--sc-navy);margin-bottom:8px;">Subject-Wise Attendance Graph</div>
+            <svg width="100%" viewBox="0 0 ${svgWidth} ${svgHeight}" style="min-width:420px;max-height:260px;" role="img" aria-label="Subject-wise attendance bar chart">
+                ${rows}
+            </svg>
+        `;
     }
 
     async function loadAttendanceData() {
@@ -472,13 +736,18 @@
         if (!canMark) return;
         editingId = null;
         document.getElementById("attendanceForm").reset();
+        populateDropdowns();
         document.getElementById("attendanceDate").value = new Date().toISOString().split("T")[0];
         document.getElementById("status").value = "PRESENT";
+        document.getElementById("subject").readOnly = false;
 
-        const matchingFaculty = facultyList.find(
+        let matchingFaculty = facultyList.find(
             f => f.status === "ACTIVE" && f.email && currentUser.email
                 && f.email.toLowerCase() === currentUser.email.toLowerCase()
         );
+        if (!matchingFaculty && !isAdmin && assignmentsList.length > 0) {
+            matchingFaculty = facultyList.find(f => f.id === assignmentsList[0].facultyId);
+        }
         if (matchingFaculty) {
             document.getElementById("facultyId").value = String(matchingFaculty.id);
         }
@@ -494,12 +763,16 @@
         SmartCampusApp.hideAlert("message");
     }
 
-    function editAttendance(id) {
+    async function editAttendance(id) {
         if (!canMark) return;
         const r = records.find(item => item.id === id);
         if (!r) return;
 
         editingId = id;
+        populateDropdowns();
+        document.getElementById("subjectId").value = r.subjectId ? String(r.subjectId) : "";
+        document.getElementById("section").value = r.section || "";
+        await onSubjectOrSectionChange(false);
         document.getElementById("studentId").value = String(r.studentId);
         document.getElementById("facultyId").value = String(r.facultyId);
         document.getElementById("attendanceDate").value = r.date;
@@ -519,10 +792,14 @@
         SmartCampusApp.hideAlert("message");
         SmartCampusApp.hideAlert("statusAlert");
 
+        const subjectIdVal = document.getElementById("subjectId").value;
+        const sectionVal = document.getElementById("section").value.trim();
         const payload = {
             studentId: Number(document.getElementById("studentId").value),
             facultyId: Number(document.getElementById("facultyId").value),
             date: document.getElementById("attendanceDate").value,
+            subjectId: subjectIdVal ? Number(subjectIdVal) : null,
+            section: sectionVal || null,
             subject: document.getElementById("subject").value.trim(),
             status: document.getElementById("status").value
         };

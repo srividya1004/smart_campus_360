@@ -60,8 +60,10 @@ public class ExamResultController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteResult(@PathVariable Long id) {
-        examResultService.deleteResult(id);
+    public ResponseEntity<Void> deleteResult(
+            @PathVariable Long id,
+            Authentication authentication) {
+        examResultService.deleteResult(id, authentication);
         return ResponseEntity.noContent().build();
     }
 }

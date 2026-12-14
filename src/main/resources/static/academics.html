@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Structure &amp; Subjects | Smart Campus 360</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <style>
+        .tab-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .tab-btn {
+            border: 1px solid var(--sc-border);
+            background: #fff;
+            color: var(--sc-navy);
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .tab-btn:hover {
+            border-color: var(--sc-primary);
+            color: var(--sc-primary);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--sc-navy), var(--sc-purple));
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 6px 16px rgba(16, 27, 61, 0.16);
+        }
+        .toolbar-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation"></aside>
+
+    <div class="main-wrapper">
+        <header id="appTopbar" class="topbar"></header>
+
+        <main class="content-area">
+            <div id="statusAlert" class="alert hidden" role="status"></div>
+
+            <div id="academicsWorkspace" class="hidden">
+                <section class="hero-banner">
+                    <div>
+                        <div class="hero-eyebrow">
+                            <span class="status-dot"></span>
+                            <span id="scopeBadge">Academic Administration</span>
+                        </div>
+                        <h1 id="heroTitle">Academic Structure &amp; Subjects</h1>
+                        <p id="heroSubtitle">Configure departments, semester sections, subject marks rules, faculty subject assignments, and student enrollments.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <a href="/index.html" class="btn btn-ghost-light">&larr; Dashboard</a>
+                    </div>
+                </section>
+
+                <div class="stats-grid" id="academicsStats"></div>
+
+                <div class="tab-bar" role="tablist" aria-label="Academic Master Sections">
+                    <button type="button" class="tab-btn active" data-tab="departments" onclick="switchTab('departments')">Departments</button>
+                    <button type="button" class="tab-btn" data-tab="sections" onclick="switchTab('sections')">Semesters &amp; Sections</button>
+                    <button type="button" class="tab-btn" data-tab="subjects" onclick="switchTab('subjects')">Subjects &amp; Marks Rules</button>
+                    <button type="button" class="tab-btn" data-tab="assignments" onclick="switchTab('assignments')">Faculty Assignments</button>
+                    <button type="button" class="tab-btn" data-tab="enrollments" onclick="switchTab('enrollments')">Student Enrollments</button>
+                </div>
+
+                <!-- 1. Departments Tab -->
+                <section id="tab-departments" class="tab-panel">
+                    <section class="panel form-panel-animate hidden" id="deptFormPanel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 id="deptFormTitle">Add Department</h2>
+                                <p>Global Admins can create, update, and manage institutional academic departments.</p>
+                            </div>
+                        </div>
+                        <form id="deptForm">
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="deptCode">Department Code</label>
+                                    <input id="deptCode" maxlength="30" placeholder="e.g. CSE" required>
+                                </div>
+                                <div class="field">
+                                    <label for="deptName">Department Name</label>
+                                    <input id="deptName" maxlength="120" placeholder="e.g. Computer Science" required>
+                                </div>
+                                <div class="field">
+                                    <label for="deptActive">Status</label>
+                                    <select id="deptActive">
+                                        <option value="true">Active</option>
+                                        <option value="false">Inactive</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="submit" id="saveDeptBtn">Save Department</button>
+                                <button type="button" class="btn btn-secondary" onclick="hideDeptForm()">Cancel</button>
+                            </div>
+                            <div id="deptMessage" class="alert alert-error hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Academic Departments</h2>
+                                <p id="deptScopeNote" style="font-size: 0.85rem; color: var(--sc-muted);">Configured institutional departments stored in MySQL.</p>
+                            </div>
+                            <div class="toolbar-filters">
+                                <div class="search-box" style="min-width: 220px;">
+                                    <input id="deptSearch" placeholder="Search code or department name..." oninput="renderDepartments()">
+                                </div>
+                                <button type="button" id="addDeptBtn" class="btn btn-sm hidden" onclick="showDeptForm()">+ Add Department</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Code</th>
+                                    <th>Department Name</th>
+                                    <th>Status</th>
+                                    <th id="deptActionsHeader">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="departmentsTable"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- 2. Semesters & Sections Tab -->
+                <section id="tab-sections" class="tab-panel hidden">
+                    <section class="panel form-panel-animate hidden" id="sectionFormPanel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 id="sectionFormTitle">Add Semester Section</h2>
+                                <p>Define valid department, semester, and section combinations.</p>
+                            </div>
+                        </div>
+                        <form id="sectionForm">
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="secDepartment">Department</label>
+                                    <select id="secDepartment" required></select>
+                                </div>
+                                <div class="field">
+                                    <label for="secSemester">Semester</label>
+                                    <input id="secSemester" type="number" min="1" max="12" placeholder="1 - 12" required>
+                                </div>
+                                <div class="field">
+                                    <label for="secName">Section</label>
+                                    <input id="secName" maxlength="20" placeholder="e.g. A" required>
+                                </div>
+                                <div class="field">
+                                    <label for="secActive">Status</label>
+                                    <select id="secActive">
+                                        <option value="true">Active</option>
+                                        <option value="false">Inactive</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="submit" id="saveSectionBtn">Save Section</button>
+                                <button type="button" class="btn btn-secondary" onclick="hideSectionForm()">Cancel</button>
+                            </div>
+                            <div id="sectionMessage" class="alert alert-error hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Semesters &amp; Sections</h2>
+                                <p style="font-size: 0.85rem; color: var(--sc-muted);">Active sections used across student profiles, attendance, and timetables.</p>
+                            </div>
+                            <div class="toolbar-filters">
+                                <div class="search-box" style="min-width: 210px;">
+                                    <input id="sectionSearch" placeholder="Search department or section..." oninput="renderSections()">
+                                </div>
+                                <select id="sectionDeptFilter" style="width: auto;" onchange="renderSections()" aria-label="Filter sections by department">
+                                    <option value="">All Departments</option>
+                                </select>
+                                <select id="sectionSemFilter" style="width: auto;" onchange="renderSections()">
+                                    <option value="">All Semesters</option>
+                                </select>
+                                <button type="button" class="btn btn-sm" onclick="showSectionForm()">+ Add Section</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Department</th>
+                                    <th>Semester</th>
+                                    <th>Section</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="sectionsTable"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- 3. Subjects Tab -->
+                <section id="tab-subjects" class="tab-panel hidden">
+                    <section class="panel form-panel-animate hidden" id="subjectFormPanel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 id="subjectFormTitle">Create Subject</h2>
+                                <p>Configure subject code, credits, and maximum internal/external mark limits.</p>
+                            </div>
+                        </div>
+                        <form id="subjectForm">
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="subCode">Subject Code</label>
+                                    <input id="subCode" maxlength="40" placeholder="e.g. CS501" required>
+                                </div>
+                                <div class="field">
+                                    <label for="subName">Subject Name</label>
+                                    <input id="subName" maxlength="150" placeholder="e.g. Database Management Systems" required>
+                                </div>
+                                <div class="field">
+                                    <label for="subDepartment">Department</label>
+                                    <select id="subDepartment" required></select>
+                                </div>
+                                <div class="field">
+                                    <label for="subSemester">Semester</label>
+                                    <input id="subSemester" type="number" min="1" max="12" placeholder="1 - 12" required>
+                                </div>
+                                <div class="field">
+                                    <label for="subCredits">Credits</label>
+                                    <input id="subCredits" type="number" min="0" max="20" value="4">
+                                </div>
+                                <div class="field">
+                                    <label for="subMaxInternal">Max Internal Marks</label>
+                                    <input id="subMaxInternal" type="number" min="0" max="500" value="30" required>
+                                </div>
+                                <div class="field">
+                                    <label for="subMaxExternal">Max External Marks</label>
+                                    <input id="subMaxExternal" type="number" min="0" max="500" value="70" required>
+                                </div>
+                                <div class="field">
+                                    <label for="subActive">Status</label>
+                                    <select id="subActive">
+                                        <option value="true">Active</option>
+                                        <option value="false">Inactive</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="submit" id="saveSubjectBtn">Save Subject</button>
+                                <button type="button" class="btn btn-secondary" onclick="hideSubjectForm()">Cancel</button>
+                            </div>
+                            <div id="subjectMessage" class="alert alert-error hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Subjects Catalogue</h2>
+                                <p style="font-size: 0.85rem; color: var(--sc-muted);">Subjects scoped to your administrative authority.</p>
+                            </div>
+                            <div class="toolbar-filters">
+                                <div class="search-box" style="min-width: 220px;">
+                                    <input id="subjectSearch" placeholder="Search code, name or department..." oninput="renderSubjects()">
+                                </div>
+                                <select id="subjectDeptFilter" style="width: auto;" onchange="renderSubjects()" aria-label="Filter subjects by department">
+                                    <option value="">All Departments</option>
+                                </select>
+                                <select id="subjectSemFilter" style="width: auto;" onchange="renderSubjects()">
+                                    <option value="">All Semesters</option>
+                                </select>
+                                <button type="button" class="btn btn-sm" onclick="showSubjectForm()">+ Add Subject</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Subject Name</th>
+                                    <th>Department</th>
+                                    <th>Semester</th>
+                                    <th>Credits</th>
+                                    <th>Internal / External Max</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="subjectsTable"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- 4. Faculty Subject Assignments Tab -->
+                <section id="tab-assignments" class="tab-panel hidden">
+                    <section class="panel form-panel-animate hidden" id="assignmentFormPanel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Assign Subject to Faculty</h2>
+                                <p>Faculty members will only access attendance and marks entry for their assigned subjects and sections.</p>
+                            </div>
+                        </div>
+                        <form id="assignmentForm">
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="assignDepartment">Department</label>
+                                    <select id="assignDepartment" onchange="onAssignDepartmentChange()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="assignFacultyId">Faculty Member</label>
+                                    <select id="assignFacultyId" required></select>
+                                </div>
+                                <div class="field">
+                                    <label for="assignSubjectId">Subject</label>
+                                    <select id="assignSubjectId" required onchange="populateAssignSectionSelect()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="assignSection">Section</label>
+                                    <select id="assignSection" required></select>
+                                </div>
+                                <div class="field">
+                                    <label for="assignAcademicYear">Academic Year</label>
+                                    <input id="assignAcademicYear" maxlength="20" value="2025-26" placeholder="e.g. 2025-26" required>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="submit" id="saveAssignmentBtn">Assign Subject</button>
+                                <button type="button" class="btn btn-secondary" onclick="hideAssignmentForm()">Cancel</button>
+                            </div>
+                            <div id="assignmentMessage" class="alert alert-error hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Faculty Subject Assignments</h2>
+                                <p style="font-size: 0.85rem; color: var(--sc-muted);">Prevent duplicate faculty, subject, section, and year mappings.</p>
+                            </div>
+                            <div class="toolbar-filters">
+                                <div class="search-box" style="min-width: 220px;">
+                                    <input id="assignmentSearch" placeholder="Search faculty, subject or section..." oninput="renderAssignments()">
+                                </div>
+                                <select id="assignmentDeptFilter" style="width: auto;" onchange="renderAssignments()" aria-label="Filter assignments by department">
+                                    <option value="">All Departments</option>
+                                </select>
+                                <button type="button" class="btn btn-sm" onclick="showAssignmentForm()">+ Assign Subject</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Faculty</th>
+                                    <th>Subject</th>
+                                    <th>Department &amp; Sem</th>
+                                    <th>Section</th>
+                                    <th>Academic Year</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="assignmentsTable"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- 5. Student Subject Enrollments Tab -->
+                <section id="tab-enrollments" class="tab-panel hidden">
+                    <section class="panel form-panel-animate hidden" id="enrollmentFormPanel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Enroll Student in Subject</h2>
+                                <p>Enrolled students appear in subject attendance rosters and marks entry lists.</p>
+                            </div>
+                        </div>
+                        <form id="enrollmentForm">
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="enrollDepartment">Department</label>
+                                    <select id="enrollDepartment" onchange="onEnrollDepartmentChange()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="enrollStudentId">Student</label>
+                                    <select id="enrollStudentId" required onchange="populateEnrollSectionSelect()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="enrollSubjectId">Subject</label>
+                                    <select id="enrollSubjectId" required onchange="populateEnrollSectionSelect()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="enrollSection">Section</label>
+                                    <select id="enrollSection"></select>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="submit" id="saveEnrollmentBtn">Enroll Student</button>
+                                <button type="button" class="btn btn-secondary" onclick="hideEnrollmentForm()">Cancel</button>
+                            </div>
+                            <div id="enrollmentMessage" class="alert alert-error hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2>Student Subject Enrollments</h2>
+                                <p style="font-size: 0.85rem; color: var(--sc-muted);">One active enrollment per student and subject.</p>
+                            </div>
+                            <div class="toolbar-filters">
+                                <div class="search-box" style="min-width: 220px;">
+                                    <input id="enrollmentSearch" placeholder="Search roll no, student or subject..." oninput="renderEnrollments()">
+                                </div>
+                                <select id="enrollmentDeptFilter" style="width: auto;" onchange="renderEnrollments()" aria-label="Filter enrollments by department">
+                                    <option value="">All Departments</option>
+                                </select>
+                                <button type="button" class="btn btn-sm" onclick="showEnrollmentForm()">+ Enroll Student</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student</th>
+                                    <th>Subject</th>
+                                    <th>Department &amp; Sem</th>
+                                    <th>Section</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="enrollmentsTable"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            <span>Smart Campus 360 &middot; Academic Master Management</span>
+            <span>Stage 2 Department-Scoped Administration</span>
+        </footer>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const ACADEMICS_API = "/api/academics";
+
+    let currentUser = null;
+    let isGlobalAdmin = false;
+    let isDeptAdmin = false;
+    let adminDept = null;
+
+    let departments = [];
+    let sections = [];
+    let subjects = [];
+    let assignments = [];
+    let enrollments = [];
+    let facultyList = [];
+    let studentsList = [];
+
+    let editingDeptId = null;
+    let editingSectionId = null;
+    let editingSubjectId = null;
+
+    function buildStatCard(label, value, meta, icon) {
+        return `
+            <article class="stats-card">
+                <div>
+                    <div class="stats-card-label">${SmartCampusApp.escapeHtml(label)}</div>
+                    <div class="stats-card-value">${SmartCampusApp.escapeHtml(value)}</div>
+                    <div class="stats-card-meta">${SmartCampusApp.escapeHtml(meta)}</div>
+                </div>
+                <div class="stat-icon" aria-hidden="true">${SmartCampusApp.ICONS[icon]}</div>
+            </article>
+        `;
+    }
+
+    function switchTab(tabKey) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.tab === tabKey);
+        });
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+            panel.classList.toggle("hidden", panel.id !== `tab-${tabKey}`);
+        });
+    }
+
+    function populateSemesterFilterSelects() {
+        const options = `<option value="">All Semesters</option>` +
+            Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Semester ${i + 1}</option>`).join("");
+        document.getElementById("sectionSemFilter").innerHTML = options;
+        document.getElementById("subjectSemFilter").innerHTML = options;
+    }
+
+    async function initPage() {
+        currentUser = await SmartCampusApp.fetchCurrentUser(true);
+        if (!currentUser) {
+            window.location.href = "/login.html";
+            return;
+        }
+        if (currentUser.role !== "ADMIN") {
+            window.location.href = "/index.html";
+            return;
+        }
+
+        isGlobalAdmin = SmartCampusApp.isGlobalAdmin(currentUser);
+        isDeptAdmin = SmartCampusApp.isDepartmentAdmin(currentUser);
+        adminDept = isDeptAdmin ? currentUser.department.trim() : null;
+
+        SmartCampusApp.renderShell({
+            activePage: "academics",
+            title: "Academic Structure & Subjects",
+            subtitle: isDeptAdmin ? `${adminDept} department academic setup` : "Institution-wide academic structure setup",
+            breadcrumb: "Modules / Academic Setup",
+            user: currentUser
+        });
+
+        document.getElementById("academicsWorkspace").classList.remove("hidden");
+        populateSemesterFilterSelects();
+
+        if (isGlobalAdmin) {
+            document.getElementById("scopeBadge").textContent = "Global Academic Master";
+            document.getElementById("addDeptBtn").classList.remove("hidden");
+        } else {
+            document.getElementById("scopeBadge").textContent = `HOD Scope · ${adminDept}`;
+            document.getElementById("heroSubtitle").textContent = `Manage sections, subjects, faculty assignments, and student enrollments strictly within ${adminDept}.`;
+            document.getElementById("deptScopeNote").textContent = `Department Admin / HOD view scoped to ${adminDept}. Department creation requires Global Admin.`;
+            document.getElementById("deptActionsHeader").classList.add("hidden");
+        }
+
+        await SmartCampusApp.ensureCsrfToken();
+        await loadAllAcademicData();
+    }
+
+    async function loadAllAcademicData() {
+        try {
+            const [deptRes, secRes, subRes, assignRes, enrollRes, facRes, stuRes] = await Promise.all([
+                SmartCampusApp.apiFetch(`${ACADEMICS_API}/departments`),
+                SmartCampusApp.apiFetch(`${ACADEMICS_API}/sections`),
+                SmartCampusApp.apiFetch(`${ACADEMICS_API}/subjects`),
+                SmartCampusApp.apiFetch(`${ACADEMICS_API}/assignments`),
+                SmartCampusApp.apiFetch(`${ACADEMICS_API}/enrollments`),
+                SmartCampusApp.apiFetch("/api/faculty"),
+                SmartCampusApp.apiFetch("/api/students")
+            ]);
+
+            if ([deptRes, secRes, subRes, assignRes, enrollRes].some(r => r.status === 401)) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (!deptRes.ok || !secRes.ok || !subRes.ok || !assignRes.ok || !enrollRes.ok) {
+                throw new Error("Unable to load academic structure records from MySQL.");
+            }
+
+            departments = await deptRes.json();
+            sections = await secRes.json();
+            subjects = await subRes.json();
+            assignments = await assignRes.json();
+            enrollments = await enrollRes.json();
+            facultyList = facRes.ok ? await facRes.json() : [];
+            studentsList = stuRes.ok ? await stuRes.json() : [];
+
+            populateSuggestionsAndSelects();
+            renderStats();
+            renderDepartments();
+            renderSections();
+            renderSubjects();
+            renderAssignments();
+            renderEnrollments();
+        } catch (error) {
+            SmartCampusApp.showAlert("statusAlert", "error", error.message);
+        }
+    }
+
+    function populateSuggestionsAndSelects() {
+        const activeDepartments = departments.filter(d => d.active !== false);
+
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("secDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("subDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("assignDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("enrollDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+
+        [
+            "sectionDeptFilter",
+            "subjectDeptFilter",
+            "assignmentDeptFilter",
+            "enrollmentDeptFilter"
+        ].forEach(id => {
+            const el = document.getElementById(id);
+            const prev = el.value;
+            SmartCampusApp.populateDepartmentSelect(el, {
+                departments: activeDepartments,
+                user: currentUser,
+                valueField: "name",
+                placeholder: "All Departments",
+                includeAllOption: true,
+                currentValue: prev
+            });
+            el.classList.toggle("hidden", isDeptAdmin);
+        });
+
+        onAssignDepartmentChange();
+        onEnrollDepartmentChange();
+    }
+
+    function resolveSelectedDepartmentName(selectId) {
+        const val = document.getElementById(selectId)?.value;
+        if (!val) return isDeptAdmin ? adminDept : null;
+        const matched = departments.find(d => String(d.id) === String(val));
+        return matched ? matched.name : (isDeptAdmin ? adminDept : null);
+    }
+
+    function onAssignDepartmentChange() {
+        const deptName = resolveSelectedDepartmentName("assignDepartment");
+
+        const facSelect = document.getElementById("assignFacultyId");
+        const activeFaculty = facultyList.filter(f =>
+            f.status === "ACTIVE" && (!deptName || (f.department || "").toLowerCase() === deptName.toLowerCase())
+        );
+        facSelect.innerHTML = activeFaculty.length === 0
+            ? `<option value="">No active faculty available${deptName ? " for selected department" : ""}</option>`
+            : `<option value="">Select faculty...</option>` + activeFaculty.map(f =>
+                `<option value="${f.id}">${SmartCampusApp.escapeHtml(f.facultyId)} - ${SmartCampusApp.escapeHtml(f.name)} (${SmartCampusApp.escapeHtml(f.department)})</option>`
+            ).join("");
+
+        const activeSubjects = subjects.filter(s =>
+            s.active !== false && (!deptName || (s.department || "").toLowerCase() === deptName.toLowerCase())
+        );
+        const subSelect = document.getElementById("assignSubjectId");
+        subSelect.innerHTML = activeSubjects.length === 0
+            ? `<option value="">No active subjects available${deptName ? " for selected department" : ""}</option>`
+            : `<option value="">Select subject...</option>` + activeSubjects.map(s =>
+                `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.subjectCode)} - ${SmartCampusApp.escapeHtml(s.subjectName)} (${SmartCampusApp.escapeHtml(s.department)} Sem ${s.semester})</option>`
+            ).join("");
+
+        populateAssignSectionSelect();
+    }
+
+    function populateAssignSectionSelect() {
+        const subId = Number(document.getElementById("assignSubjectId").value);
+        const sub = subjects.find(s => s.id === subId);
+        const deptName = sub ? sub.department : resolveSelectedDepartmentName("assignDepartment");
+
+        const matchingSections = sections.filter(sec =>
+            sec.active !== false
+            && (!deptName || (sec.department || "").toLowerCase() === deptName.toLowerCase())
+            && (!sub || Number(sec.semester) === Number(sub.semester))
+        );
+        const uniqueSectionNames = Array.from(new Set(matchingSections.map(s => s.sectionName))).sort();
+
+        const secSelect = document.getElementById("assignSection");
+        if (uniqueSectionNames.length === 0) {
+            secSelect.innerHTML = `<option value="">No sections available</option>`;
+        } else {
+            secSelect.innerHTML = `<option value="">Select Section</option>` +
+                uniqueSectionNames.map(name => `<option value="${SmartCampusApp.escapeHtml(name)}">Section ${SmartCampusApp.escapeHtml(name)}</option>`).join("");
+        }
+    }
+
+    function onEnrollDepartmentChange() {
+        const deptName = resolveSelectedDepartmentName("enrollDepartment");
+
+        const matchingStudents = studentsList.filter(s =>
+            !deptName || (s.department || "").toLowerCase() === deptName.toLowerCase()
+        );
+        const stuSelect = document.getElementById("enrollStudentId");
+        stuSelect.innerHTML = matchingStudents.length === 0
+            ? `<option value="">No students available${deptName ? " for selected department" : ""}</option>`
+            : `<option value="">Select student...</option>` + matchingStudents.map(s =>
+                `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.rollNumber)} - ${SmartCampusApp.escapeHtml(s.name)} (${SmartCampusApp.escapeHtml(s.department)} Sem ${s.semester} Sec ${SmartCampusApp.escapeHtml(s.section || "-")})</option>`
+            ).join("");
+
+        const matchingSubjects = subjects.filter(s =>
+            s.active !== false && (!deptName || (s.department || "").toLowerCase() === deptName.toLowerCase())
+        );
+        const subSelect = document.getElementById("enrollSubjectId");
+        subSelect.innerHTML = matchingSubjects.length === 0
+            ? `<option value="">No subjects available${deptName ? " for selected department" : ""}</option>`
+            : `<option value="">Select subject...</option>` + matchingSubjects.map(s =>
+                `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.subjectCode)} - ${SmartCampusApp.escapeHtml(s.subjectName)} (${SmartCampusApp.escapeHtml(s.department)} Sem ${s.semester})</option>`
+            ).join("");
+
+        populateEnrollSectionSelect();
+    }
+
+    function populateEnrollSectionSelect() {
+        const subId = Number(document.getElementById("enrollSubjectId").value);
+        const stuId = Number(document.getElementById("enrollStudentId").value);
+        const sub = subjects.find(s => s.id === subId);
+        const stu = studentsList.find(s => s.id === stuId);
+        const deptName = (sub ? sub.department : null) || (stu ? stu.department : null) || resolveSelectedDepartmentName("enrollDepartment");
+
+        const matchingSections = sections.filter(sec =>
+            sec.active !== false
+            && (!deptName || (sec.department || "").toLowerCase() === deptName.toLowerCase())
+            && (!sub || Number(sec.semester) === Number(sub.semester))
+        );
+        const names = new Set(matchingSections.map(s => s.sectionName));
+        if (stu && stu.section) names.add(stu.section.toUpperCase());
+
+        const secSelect = document.getElementById("enrollSection");
+        const sorted = Array.from(names).sort();
+        if (sorted.length === 0) {
+            secSelect.innerHTML = `<option value="">Default (student section)</option>`;
+        } else {
+            secSelect.innerHTML = `<option value="">Default (student section)</option>` +
+                sorted.map(name => `<option value="${SmartCampusApp.escapeHtml(name)}">Section ${SmartCampusApp.escapeHtml(name)}</option>`).join("");
+            if (stu && stu.section) {
+                secSelect.value = stu.section.toUpperCase();
+            }
+        }
+    }
+
+    function renderStats() {
+        document.getElementById("academicsStats").innerHTML = [
+            buildStatCard("Departments", String(departments.length), isDeptAdmin ? adminDept : "Registered departments", "building"),
+            buildStatCard("Sections", String(sections.length), "Semester & section setups", "layers"),
+            buildStatCard("Subjects", String(subjects.length), "Configured courses", "exams"),
+            buildStatCard("Faculty Assignments", String(assignments.length), "Subject allocations", "faculty"),
+            buildStatCard("Student Enrollments", String(enrollments.length), "Active subject registrations", "students")
+        ].join("");
+    }
+
+    // --- Departments ---
+    function renderDepartments() {
+        const search = document.getElementById("deptSearch").value.trim().toLowerCase();
+        const filtered = departments.filter(d =>
+            [d.code, d.name].some(v => (v || "").toLowerCase().includes(search))
+        );
+        const cols = isGlobalAdmin ? 5 : 4;
+        const tbody = document.getElementById("departmentsTable");
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${cols}"><div class="table-state"><h3>No records available</h3><p>${isGlobalAdmin ? "Add a department to begin structuring academics." : "No department record found for your account."}</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(d => `
+            <tr>
+                <td><span class="roll-pill">#${d.id}</span></td>
+                <td><strong>${SmartCampusApp.escapeHtml(d.code)}</strong></td>
+                <td>${SmartCampusApp.escapeHtml(d.name)}</td>
+                <td><span class="status-chip ${d.active ? "active" : "restricted"}">${d.active ? "Active" : "Inactive"}</span></td>
+                ${isGlobalAdmin ? `
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editDept(${d.id})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteDept(${d.id})">Delete</button>
+                    </div>
+                </td>` : ""}
+            </tr>
+        `).join("");
+    }
+
+    function showDeptForm() {
+        if (!isGlobalAdmin) return;
+        editingDeptId = null;
+        document.getElementById("deptForm").reset();
+        document.getElementById("deptActive").value = "true";
+        document.getElementById("deptFormTitle").textContent = "Add Department";
+        SmartCampusApp.hideAlert("deptMessage");
+        document.getElementById("deptFormPanel").classList.remove("hidden");
+    }
+
+    function hideDeptForm() {
+        document.getElementById("deptFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("deptMessage");
+    }
+
+    function editDept(id) {
+        const d = departments.find(item => item.id === id);
+        if (!d || !isGlobalAdmin) return;
+        editingDeptId = id;
+        document.getElementById("deptCode").value = d.code;
+        document.getElementById("deptName").value = d.name;
+        document.getElementById("deptActive").value = String(d.active);
+        document.getElementById("deptFormTitle").textContent = `Update Department #${d.id}`;
+        SmartCampusApp.hideAlert("deptMessage");
+        document.getElementById("deptFormPanel").classList.remove("hidden");
+    }
+
+    document.getElementById("deptForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isGlobalAdmin) return;
+        SmartCampusApp.hideAlert("deptMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            code: document.getElementById("deptCode").value.trim(),
+            name: document.getElementById("deptName").value.trim(),
+            active: document.getElementById("deptActive").value === "true"
+        };
+        const btn = document.getElementById("saveDeptBtn");
+        btn.disabled = true;
+        try {
+            const res = await SmartCampusApp.apiFetch(editingDeptId ? `${ACADEMICS_API}/departments/${editingDeptId}` : `${ACADEMICS_API}/departments`, {
+                method: editingDeptId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not save department"));
+            hideDeptForm();
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", editingDeptId ? "Department updated successfully." : "Department created successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("deptMessage", "error", err.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteDept(id) {
+        if (!isGlobalAdmin || !confirm("Delete this department record?")) return;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/departments/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not delete department"));
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Department deleted successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("statusAlert", "error", err.message);
+        }
+    }
+
+    // --- Sections ---
+    function renderSections() {
+        const search = document.getElementById("sectionSearch").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("sectionDeptFilter").value.trim().toLowerCase();
+        const semFilter = document.getElementById("sectionSemFilter").value;
+        const filtered = sections.filter(s => {
+            const matchSearch = !search || [s.department, s.sectionName].some(v => (v || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (s.department || "").toLowerCase() === deptFilter;
+            const matchSem = !semFilter || String(s.semester) === semFilter;
+            return matchSearch && matchDept && matchSem;
+        });
+
+        const tbody = document.getElementById("sectionsTable");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No records available</h3><p>Create semester sections for your department to organize classes.</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(s => `
+            <tr>
+                <td><span class="roll-pill">#${s.id}</span></td>
+                <td>${SmartCampusApp.escapeHtml(s.department)}</td>
+                <td><span class="semester-pill">Sem ${s.semester}</span></td>
+                <td><strong>Section ${SmartCampusApp.escapeHtml(s.sectionName)}</strong></td>
+                <td><span class="status-chip ${s.active ? "active" : "restricted"}">${s.active ? "Active" : "Inactive"}</span></td>
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editSection(${s.id})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteSection(${s.id})">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function showSectionForm() {
+        editingSectionId = null;
+        document.getElementById("sectionForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("secDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        document.getElementById("secActive").value = "true";
+        document.getElementById("sectionFormTitle").textContent = "Add Semester Section";
+        SmartCampusApp.hideAlert("sectionMessage");
+        document.getElementById("sectionFormPanel").classList.remove("hidden");
+    }
+
+    function hideSectionForm() {
+        document.getElementById("sectionFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("sectionMessage");
+    }
+
+    function editSection(id) {
+        const s = sections.find(item => item.id === id);
+        if (!s) return;
+        editingSectionId = id;
+        const matchedDept = departments.find(d => d.name.toLowerCase() === (s.department || "").toLowerCase());
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("secDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: s.departmentId || (matchedDept ? matchedDept.id : "")
+        });
+        document.getElementById("secSemester").value = s.semester;
+        document.getElementById("secName").value = s.sectionName;
+        document.getElementById("secActive").value = String(s.active);
+        document.getElementById("sectionFormTitle").textContent = `Update Section #${s.id}`;
+        SmartCampusApp.hideAlert("sectionMessage");
+        document.getElementById("sectionFormPanel").classList.remove("hidden");
+    }
+
+    document.getElementById("sectionForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("sectionMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const secDeptVal = document.getElementById("secDepartment").value;
+        const payload = {
+            departmentId: secDeptVal ? Number(secDeptVal) : null,
+            department: isDeptAdmin ? adminDept : null,
+            semester: Number(document.getElementById("secSemester").value),
+            sectionName: document.getElementById("secName").value.trim(),
+            active: document.getElementById("secActive").value === "true"
+        };
+        const btn = document.getElementById("saveSectionBtn");
+        btn.disabled = true;
+        try {
+            const res = await SmartCampusApp.apiFetch(editingSectionId ? `${ACADEMICS_API}/sections/${editingSectionId}` : `${ACADEMICS_API}/sections`, {
+                method: editingSectionId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not save section"));
+            hideSectionForm();
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", editingSectionId ? "Section updated successfully." : "Section created successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("sectionMessage", "error", err.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteSection(id) {
+        if (!confirm("Delete this semester section?")) return;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/sections/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not delete section"));
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Section deleted successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("statusAlert", "error", err.message);
+        }
+    }
+
+    // --- Subjects ---
+    function renderSubjects() {
+        const search = document.getElementById("subjectSearch").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("subjectDeptFilter").value.trim().toLowerCase();
+        const semFilter = document.getElementById("subjectSemFilter").value;
+        const filtered = subjects.filter(s => {
+            const matchSearch = !search || [s.subjectCode, s.subjectName, s.department].some(v => (v || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (s.department || "").toLowerCase() === deptFilter;
+            const matchSem = !semFilter || String(s.semester) === semFilter;
+            return matchSearch && matchDept && matchSem;
+        });
+
+        const tbody = document.getElementById("subjectsTable");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8"><div class="table-state"><h3>No records available</h3><p>Add subjects with internal and external max mark bounds.</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(s => `
+            <tr>
+                <td><span class="roll-pill">${SmartCampusApp.escapeHtml(s.subjectCode)}</span></td>
+                <td><strong>${SmartCampusApp.escapeHtml(s.subjectName)}</strong></td>
+                <td>${SmartCampusApp.escapeHtml(s.department)}</td>
+                <td><span class="semester-pill">Sem ${s.semester}</span></td>
+                <td>${s.credits ?? "-"}</td>
+                <td>Int: <strong>${s.maxInternalMarks}</strong> / Ext: <strong>${s.maxExternalMarks}</strong></td>
+                <td><span class="status-chip ${s.active ? "active" : "restricted"}">${s.active ? "Active" : "Inactive"}</span></td>
+                <td>
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editSubject(${s.id})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteSubject(${s.id})">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function showSubjectForm() {
+        editingSubjectId = null;
+        document.getElementById("subjectForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("subDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        document.getElementById("subCredits").value = 4;
+        document.getElementById("subMaxInternal").value = 30;
+        document.getElementById("subMaxExternal").value = 70;
+        document.getElementById("subActive").value = "true";
+        document.getElementById("subjectFormTitle").textContent = "Create Subject";
+        SmartCampusApp.hideAlert("subjectMessage");
+        document.getElementById("subjectFormPanel").classList.remove("hidden");
+    }
+
+    function hideSubjectForm() {
+        document.getElementById("subjectFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("subjectMessage");
+    }
+
+    function editSubject(id) {
+        const s = subjects.find(item => item.id === id);
+        if (!s) return;
+        editingSubjectId = id;
+        document.getElementById("subCode").value = s.subjectCode;
+        document.getElementById("subName").value = s.subjectName;
+        const matchedDept = departments.find(d => d.name.toLowerCase() === (s.department || "").toLowerCase());
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("subDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: s.departmentId || (matchedDept ? matchedDept.id : "")
+        });
+        document.getElementById("subSemester").value = s.semester;
+        document.getElementById("subCredits").value = s.credits ?? 4;
+        document.getElementById("subMaxInternal").value = s.maxInternalMarks;
+        document.getElementById("subMaxExternal").value = s.maxExternalMarks;
+        document.getElementById("subActive").value = String(s.active);
+        document.getElementById("subjectFormTitle").textContent = `Update Subject ${s.subjectCode}`;
+        SmartCampusApp.hideAlert("subjectMessage");
+        document.getElementById("subjectFormPanel").classList.remove("hidden");
+    }
+
+    document.getElementById("subjectForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("subjectMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const subDeptVal = document.getElementById("subDepartment").value;
+        const payload = {
+            subjectCode: document.getElementById("subCode").value.trim(),
+            subjectName: document.getElementById("subName").value.trim(),
+            departmentId: subDeptVal ? Number(subDeptVal) : null,
+            department: isDeptAdmin ? adminDept : null,
+            semester: Number(document.getElementById("subSemester").value),
+            credits: document.getElementById("subCredits").value ? Number(document.getElementById("subCredits").value) : null,
+            maxInternalMarks: Number(document.getElementById("subMaxInternal").value),
+            maxExternalMarks: Number(document.getElementById("subMaxExternal").value),
+            active: document.getElementById("subActive").value === "true"
+        };
+        const btn = document.getElementById("saveSubjectBtn");
+        btn.disabled = true;
+        try {
+            const res = await SmartCampusApp.apiFetch(editingSubjectId ? `${ACADEMICS_API}/subjects/${editingSubjectId}` : `${ACADEMICS_API}/subjects`, {
+                method: editingSubjectId ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not save subject"));
+            hideSubjectForm();
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", editingSubjectId ? "Subject updated successfully." : "Subject created successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("subjectMessage", "error", err.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteSubject(id) {
+        if (!confirm("Delete this subject?")) return;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/subjects/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not delete subject"));
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Subject deleted successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("statusAlert", "error", err.message);
+        }
+    }
+
+    // --- Faculty Subject Assignments ---
+    function renderAssignments() {
+        const search = document.getElementById("assignmentSearch").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("assignmentDeptFilter").value.trim().toLowerCase();
+        const filtered = assignments.filter(a => {
+            const matchSearch = [a.facultyName, a.facultyCode, a.subjectCode, a.subjectName, a.department, a.section, a.academicYear]
+                .some(v => (v || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (a.department || "").toLowerCase() === deptFilter;
+            return matchSearch && matchDept;
+        });
+
+        const tbody = document.getElementById("assignmentsTable");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7"><div class="table-state"><h3>No records available</h3><p>Assign faculty members to subjects and sections.</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(a => `
+            <tr>
+                <td><span class="roll-pill">#${a.id}</span></td>
+                <td>
+                    <div><strong>${SmartCampusApp.escapeHtml(a.facultyName)}</strong></div>
+                    <div style="font-size: 0.78rem; color: var(--sc-muted);">${SmartCampusApp.escapeHtml(a.facultyCode)}</div>
+                </td>
+                <td>
+                    <div><strong>${SmartCampusApp.escapeHtml(a.subjectCode)}</strong> - ${SmartCampusApp.escapeHtml(a.subjectName)}</div>
+                </td>
+                <td>${SmartCampusApp.escapeHtml(a.department)} &middot; Sem ${a.semester}</td>
+                <td><span class="semester-pill">Sec ${SmartCampusApp.escapeHtml(a.section)}</span></td>
+                <td>${SmartCampusApp.escapeHtml(a.academicYear)}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteAssignment(${a.id})">Remove</button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function showAssignmentForm() {
+        document.getElementById("assignmentForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("assignDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        onAssignDepartmentChange();
+        document.getElementById("assignAcademicYear").value = "2025-26";
+        SmartCampusApp.hideAlert("assignmentMessage");
+        document.getElementById("assignmentFormPanel").classList.remove("hidden");
+    }
+
+    function hideAssignmentForm() {
+        document.getElementById("assignmentFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("assignmentMessage");
+    }
+
+    document.getElementById("assignmentForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("assignmentMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const payload = {
+            facultyId: Number(document.getElementById("assignFacultyId").value),
+            subjectId: Number(document.getElementById("assignSubjectId").value),
+            section: document.getElementById("assignSection").value.trim(),
+            academicYear: document.getElementById("assignAcademicYear").value.trim()
+        };
+        const btn = document.getElementById("saveAssignmentBtn");
+        btn.disabled = true;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/assignments`, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not assign subject to faculty"));
+            hideAssignmentForm();
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Faculty assigned to subject successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("assignmentMessage", "error", err.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteAssignment(id) {
+        if (!confirm("Remove this faculty subject assignment?")) return;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/assignments/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not remove assignment"));
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Faculty assignment removed.");
+        } catch (err) {
+            SmartCampusApp.showAlert("statusAlert", "error", err.message);
+        }
+    }
+
+    // --- Student Subject Enrollments ---
+    function renderEnrollments() {
+        const search = document.getElementById("enrollmentSearch").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("enrollmentDeptFilter").value.trim().toLowerCase();
+        const filtered = enrollments.filter(e => {
+            const matchSearch = [e.studentRollNumber, e.studentName, e.subjectCode, e.subjectName, e.subjectDepartment, e.section]
+                .some(v => (v || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (e.subjectDepartment || "").toLowerCase() === deptFilter;
+            return matchSearch && matchDept;
+        });
+
+        const tbody = document.getElementById("enrollmentsTable");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="table-state"><h3>No records available</h3><p>Enroll students into department subjects to enable faculty attendance and marks workflows.</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(e => `
+            <tr>
+                <td><span class="roll-pill">#${e.id}</span></td>
+                <td>
+                    <div><strong>${SmartCampusApp.escapeHtml(e.studentName)}</strong></div>
+                    <div style="font-size: 0.78rem; color: var(--sc-muted);">${SmartCampusApp.escapeHtml(e.studentRollNumber)}</div>
+                </td>
+                <td><strong>${SmartCampusApp.escapeHtml(e.subjectCode)}</strong> - ${SmartCampusApp.escapeHtml(e.subjectName)}</td>
+                <td>${SmartCampusApp.escapeHtml(e.subjectDepartment)} &middot; Sem ${e.subjectSemester}</td>
+                <td><span class="semester-pill">Sec ${SmartCampusApp.escapeHtml(e.section || e.studentSection || "A")}</span></td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteEnrollment(${e.id})">Remove</button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function showEnrollmentForm() {
+        document.getElementById("enrollmentForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("enrollDepartment"), {
+            departments: departments.filter(d => d.active !== false),
+            user: currentUser,
+            valueField: "id",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        onEnrollDepartmentChange();
+        SmartCampusApp.hideAlert("enrollmentMessage");
+        document.getElementById("enrollmentFormPanel").classList.remove("hidden");
+    }
+
+    function hideEnrollmentForm() {
+        document.getElementById("enrollmentFormPanel").classList.add("hidden");
+        SmartCampusApp.hideAlert("enrollmentMessage");
+    }
+
+    document.getElementById("enrollmentForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        SmartCampusApp.hideAlert("enrollmentMessage");
+        SmartCampusApp.hideAlert("statusAlert");
+
+        const sec = document.getElementById("enrollSection").value.trim();
+        const payload = {
+            studentId: Number(document.getElementById("enrollStudentId").value),
+            subjectId: Number(document.getElementById("enrollSubjectId").value),
+            section: sec || null
+        };
+        const btn = document.getElementById("saveEnrollmentBtn");
+        btn.disabled = true;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/enrollments`, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not enroll student"));
+            hideEnrollmentForm();
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Student enrolled in subject successfully.");
+        } catch (err) {
+            SmartCampusApp.showAlert("enrollmentMessage", "error", err.message, false);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    async function deleteEnrollment(id) {
+        if (!confirm("Remove this student enrollment?")) return;
+        try {
+            const res = await SmartCampusApp.apiFetch(`${ACADEMICS_API}/enrollments/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(await SmartCampusApp.extractErrorMessage(res, "Could not remove enrollment"));
+            await loadAllAcademicData();
+            SmartCampusApp.showAlert("statusAlert", "success", "Student enrollment removed.");
+        } catch (err) {
+            SmartCampusApp.showAlert("statusAlert", "error", err.message);
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

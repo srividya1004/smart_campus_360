@@ -113,7 +113,7 @@ const SmartCampusApp = (() => {
             }
         }
 
-        if (options.body && !headers.has("Content-Type")) {
+        if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
             headers.set("Content-Type", "application/json");
         }
 
@@ -193,6 +193,25 @@ const SmartCampusApp = (() => {
         return "role-badge role-guest";
     }
 
+    function isGlobalAdmin(user) {
+        return Boolean(user && user.role === "ADMIN" && !(user.department && user.department.trim()));
+    }
+
+    function isDepartmentAdmin(user) {
+        return Boolean(user && user.role === "ADMIN" && user.department && user.department.trim());
+    }
+
+    function formatRoleLabel(user) {
+        if (!user) return "Guest";
+        if (isDepartmentAdmin(user)) {
+            return `HOD · ${user.department.trim()}`;
+        }
+        if (isGlobalAdmin(user)) {
+            return "Global Admin";
+        }
+        return user.role;
+    }
+
     function showAlert(elementId, type, message, dismissible = true) {
         const el = document.getElementById(elementId);
         if (!el) return;
@@ -220,13 +239,21 @@ const SmartCampusApp = (() => {
         const topbarEl = document.getElementById("appTopbar");
         const backdropEl = document.getElementById("sidebarBackdrop");
 
-        const canAccessStudents = user && (user.role === "ADMIN" || user.role === "FACULTY");
+        const canAccessAdminDirectories = user && user.role === "ADMIN";
+        const isAdmin = user && user.role === "ADMIN";
 
         if (sidebarEl) {
-            const studentNav = canAccessStudents
+            const academicsNav = isAdmin
+                ? `<a href="/academics.html" class="nav-link ${activePage === "academics" ? "active" : ""}">
+                        <span class="nav-link-main">${ICONS.building}<span>Academic Setup</span></span>
+                        <span class="nav-pill">${isDepartmentAdmin(user) ? "Dept" : "Setup"}</span>
+                   </a>`
+                : "";
+
+            const studentNav = canAccessAdminDirectories
                 ? `<a href="/students.html" class="nav-link ${activePage === "students" ? "active" : ""}">
                         <span class="nav-link-main">${ICONS.students}<span>Student Management</span></span>
-                        <span class="nav-pill">${user.role === "ADMIN" ? "CRUD" : "View"}</span>
+                        <span class="nav-pill">CRUD</span>
                    </a>`
                 : user
                     ? ""
@@ -235,10 +262,10 @@ const SmartCampusApp = (() => {
                             <span class="nav-pill">Sign in</span>
                        </a>`;
 
-            const facultyNav = canAccessStudents
+            const facultyNav = canAccessAdminDirectories
                 ? `<a href="/faculty.html" class="nav-link ${activePage === "faculty" ? "active" : ""}">
                         <span class="nav-link-main">${ICONS.faculty}<span>Faculty Management</span></span>
-                        <span class="nav-pill">${user.role === "ADMIN" ? "CRUD" : "View"}</span>
+                        <span class="nav-pill">CRUD</span>
                    </a>`
                 : user
                     ? ""
@@ -289,15 +316,17 @@ const SmartCampusApp = (() => {
                             <span class="nav-pill">Sign in</span>
                        </a>`;
 
-            const placementGapNav = user
+            const placementGapNav = user && (user.role === "ADMIN" || user.role === "STUDENT")
                 ? `<a href="/placement-gap.html" class="nav-link ${activePage === "placement-gap" ? "active" : ""}">
                         <span class="nav-link-main">${ICONS.layers}<span>Gap Analyzer &amp; Prep</span></span>
                         <span class="nav-pill">${user.role === "STUDENT" ? "Analyze" : "Skills"}</span>
                    </a>`
-                : `<a href="/login.html" class="nav-link">
-                        <span class="nav-link-main">${ICONS.layers}<span>Gap Analyzer &amp; Prep</span></span>
-                        <span class="nav-pill">Sign in</span>
-                   </a>`;
+                : user
+                    ? ""
+                    : `<a href="/login.html" class="nav-link">
+                            <span class="nav-link-main">${ICONS.layers}<span>Gap Analyzer &amp; Prep</span></span>
+                            <span class="nav-pill">Sign in</span>
+                       </a>`;
 
             const challengesNav = user
                 ? `<a href="/challenges.html" class="nav-link ${activePage === "challenges" ? "active" : ""}">
@@ -354,12 +383,13 @@ const SmartCampusApp = (() => {
                 : "";
 
             const displayName = user ? (user.fullName || user.username) : "Guest";
+            const roleLabel = formatRoleLabel(user);
             const authFooter = user
                 ? `<div class="sidebar-user-card">
                         <div class="avatar-circle">${escapeHtml(getInitials(displayName))}</div>
                         <div style="min-width: 0;">
                             <div class="sidebar-user-name">${escapeHtml(displayName)}</div>
-                            <div class="sidebar-user-meta">@${escapeHtml(user.username)} &middot; ${escapeHtml(user.role)}</div>
+                            <div class="sidebar-user-meta">@${escapeHtml(user.username)} &middot; ${escapeHtml(roleLabel)}</div>
                         </div>
                    </div>
                    <button type="button" class="btn btn-secondary" style="width: 100%;" id="sidebarLogoutBtn">
@@ -383,6 +413,7 @@ const SmartCampusApp = (() => {
                     <a href="/index.html" class="nav-link ${activePage === "home" ? "active" : ""}">
                         <span class="nav-link-main">${ICONS.dashboard}<span>Dashboard</span></span>
                     </a>
+                    ${academicsNav}
                     ${studentNav}
                     ${facultyNav}
                     ${attendanceNav}
@@ -406,11 +437,12 @@ const SmartCampusApp = (() => {
 
         if (topbarEl) {
             const displayName = user ? (user.fullName || user.username) : "Guest Session";
+            const roleLabel = formatRoleLabel(user);
             const authControls = user
                 ? `<div class="user-pill">
                         <span class="avatar-circle avatar-soft">${escapeHtml(getInitials(displayName))}</span>
                         <span>${escapeHtml(displayName)}</span>
-                        <span class="${roleBadgeClass(user.role)}">${escapeHtml(user.role)}</span>
+                        <span class="${roleBadgeClass(user.role)}">${escapeHtml(roleLabel)}</span>
                    </div>
                    <button type="button" class="btn btn-outline btn-sm" id="topbarLogoutBtn">
                         ${ICONS.logout}<span>Sign Out</span>
@@ -464,11 +496,29 @@ const SmartCampusApp = (() => {
             window.location.href = "/index.html";
         };
 
+        const appShellEl = document.querySelector(".app-shell");
+        const isMobileViewport = () => window.matchMedia("(max-width: 960px)").matches;
+        if (appShellEl && !isMobileViewport() && localStorage.getItem("sc_sidebar_collapsed") === "true") {
+            appShellEl.classList.add("sidebar-collapsed");
+        }
+
         const toggleMenu = (forceOpen) => {
-            if (!sidebarEl || !backdropEl) return;
-            const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !sidebarEl.classList.contains("open");
-            sidebarEl.classList.toggle("open", shouldOpen);
-            backdropEl.classList.toggle("open", shouldOpen);
+            if (!sidebarEl) return;
+            if (isMobileViewport()) {
+                if (!backdropEl) return;
+                const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !sidebarEl.classList.contains("open");
+                sidebarEl.classList.toggle("open", shouldOpen);
+                backdropEl.classList.toggle("open", shouldOpen);
+                document.getElementById("menuToggleBtn")?.setAttribute("aria-expanded", String(shouldOpen));
+                return;
+            }
+            if (!appShellEl) return;
+            const shouldCollapse = typeof forceOpen === "boolean"
+                ? !forceOpen
+                : !appShellEl.classList.contains("sidebar-collapsed");
+            appShellEl.classList.toggle("sidebar-collapsed", shouldCollapse);
+            localStorage.setItem("sc_sidebar_collapsed", String(shouldCollapse));
+            document.getElementById("menuToggleBtn")?.setAttribute("aria-expanded", String(!shouldCollapse));
         };
 
         document.getElementById("menuToggleBtn")?.addEventListener("click", () => toggleMenu());
@@ -476,6 +526,100 @@ const SmartCampusApp = (() => {
         backdropEl?.addEventListener("click", () => toggleMenu(false));
         document.getElementById("sidebarLogoutBtn")?.addEventListener("click", () => logout());
         document.getElementById("topbarLogoutBtn")?.addEventListener("click", () => logout());
+    }
+
+    async function fetchDepartments(activeOnly = true) {
+        try {
+            const response = await apiFetch(`/api/academics/departments?activeOnly=${activeOnly ? "true" : "false"}`);
+            if (!response.ok) return [];
+            const list = await response.json();
+            return Array.isArray(list) ? list : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function populateDepartmentSelect(selectEl, options = {}) {
+        if (!selectEl) return;
+        const {
+            departments = [],
+            user = null,
+            placeholder = "Select Department",
+            emptyText = "No departments available",
+            valueField = "name",
+            includeAllOption = false,
+            currentValue = "",
+            lockIfRestricted = true,
+            allowLegacyValue = false
+        } = options;
+
+        const restrictedDept = isDepartmentAdmin(user) ? user.department.trim() : null;
+        const isStudent = user && user.role === "STUDENT";
+
+        if (lockIfRestricted && restrictedDept) {
+            const matched = departments.find(d => d.name && d.name.toLowerCase() === restrictedDept.toLowerCase());
+            const optVal = valueField === "id" ? (matched ? String(matched.id) : "") : (matched ? matched.name : restrictedDept);
+            const optLabel = matched ? `${matched.code} - ${matched.name}` : restrictedDept;
+            selectEl.innerHTML = optVal
+                ? `<option value="${escapeHtml(optVal)}">${escapeHtml(optLabel)}</option>`
+                : `<option value="">${escapeHtml(emptyText)}</option>`;
+            if (optVal) {
+                selectEl.value = optVal;
+            }
+            selectEl.disabled = true;
+            return;
+        }
+
+        selectEl.disabled = false;
+
+        if (includeAllOption) {
+            const itemsHtml = departments.map(d => {
+                const val = valueField === "id" ? String(d.id) : d.name;
+                return `<option value="${escapeHtml(val)}">${escapeHtml(d.code)} - ${escapeHtml(d.name)}</option>`;
+            }).join("");
+            selectEl.innerHTML = `<option value="">${escapeHtml(placeholder || "All Departments")}</option>${itemsHtml}`;
+            if (currentValue) selectEl.value = String(currentValue);
+            if (isStudent && departments.length === 1) {
+                const onlyVal = valueField === "id" ? String(departments[0].id) : departments[0].name;
+                selectEl.value = onlyVal;
+                selectEl.disabled = true;
+            }
+            return;
+        }
+
+        if (!departments || departments.length === 0) {
+            if (allowLegacyValue && currentValue) {
+                selectEl.innerHTML = `<option value="${escapeHtml(currentValue)}">${escapeHtml(currentValue)}</option>`;
+                selectEl.value = String(currentValue);
+            } else {
+                selectEl.innerHTML = `<option value="">${escapeHtml(emptyText)}</option>`;
+            }
+            return;
+        }
+
+        const optionsList = departments.map(d => {
+            const val = valueField === "id" ? String(d.id) : d.name;
+            return `<option value="${escapeHtml(val)}">${escapeHtml(d.code)} - ${escapeHtml(d.name)}</option>`;
+        });
+
+        const hasCurrent = currentValue && departments.some(d => String(valueField === "id" ? d.id : d.name).toLowerCase() === String(currentValue).toLowerCase());
+        if (allowLegacyValue && currentValue && !hasCurrent) {
+            optionsList.push(`<option value="${escapeHtml(currentValue)}">${escapeHtml(currentValue)}</option>`);
+        }
+
+        if (isStudent && departments.length === 1) {
+            selectEl.innerHTML = optionsList.join("");
+            const onlyVal = valueField === "id" ? String(departments[0].id) : departments[0].name;
+            selectEl.value = onlyVal;
+            selectEl.disabled = true;
+            return;
+        }
+
+        selectEl.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>${optionsList.join("")}`;
+        if (currentValue) {
+            const matchedOpt = Array.from(selectEl.options).find(o => o.value.toLowerCase() === String(currentValue).toLowerCase());
+            if (matchedOpt) selectEl.value = matchedOpt.value;
+        }
     }
 
     function goBack() {
@@ -502,6 +646,11 @@ const SmartCampusApp = (() => {
         apiFetch,
         extractErrorMessage,
         fetchCurrentUser,
+        isGlobalAdmin,
+        isDepartmentAdmin,
+        fetchDepartments,
+        populateDepartmentSelect,
+        formatRoleLabel,
         login,
         logout,
         showAlert,

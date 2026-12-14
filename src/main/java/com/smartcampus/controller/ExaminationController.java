@@ -44,21 +44,26 @@ public class ExaminationController {
     }
 
     @PostMapping
-    public ResponseEntity<ExaminationDto> createExamination(@Valid @RequestBody ExaminationDto dto) {
-        ExaminationDto created = examinationService.createExamination(dto);
+    public ResponseEntity<ExaminationDto> createExamination(
+            @Valid @RequestBody ExaminationDto dto,
+            Authentication authentication) {
+        ExaminationDto created = examinationService.createExamination(dto, authentication);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ExaminationDto> updateExamination(
             @PathVariable Long id,
-            @Valid @RequestBody ExaminationDto dto) {
-        return ResponseEntity.ok(examinationService.updateExamination(id, dto));
+            @Valid @RequestBody ExaminationDto dto,
+            Authentication authentication) {
+        return ResponseEntity.ok(examinationService.updateExamination(id, dto, authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteExamination(@PathVariable Long id) {
-        examinationService.deleteExamination(id);
+    public ResponseEntity<Void> deleteExamination(
+            @PathVariable Long id,
+            Authentication authentication) {
+        examinationService.deleteExamination(id, authentication);
         return ResponseEntity.noContent().build();
     }
 }

@@ -28,9 +28,14 @@ public class ExamResultDto {
     private String studentName;
     private String studentRollNumber;
 
-    @NotNull(message = "Marks obtained is required")
     @DecimalMin(value = "0.0", message = "Marks obtained cannot be negative")
     private Double marksObtained;
+
+    @DecimalMin(value = "0.0", message = "Internal marks cannot be negative")
+    private Double internalMarks;
+
+    @DecimalMin(value = "0.0", message = "External marks cannot be negative")
+    private Double externalMarks;
 
     private Double percentage;
     private ResultStatus resultStatus;
@@ -139,6 +144,22 @@ public class ExamResultDto {
 
     public void setMarksObtained(Double marksObtained) {
         this.marksObtained = marksObtained;
+    }
+
+    public Double getInternalMarks() {
+        return internalMarks;
+    }
+
+    public void setInternalMarks(Double internalMarks) {
+        this.internalMarks = internalMarks;
+    }
+
+    public Double getExternalMarks() {
+        return externalMarks;
+    }
+
+    public void setExternalMarks(Double externalMarks) {
+        this.externalMarks = externalMarks;
     }
 
     public Double getPercentage() {

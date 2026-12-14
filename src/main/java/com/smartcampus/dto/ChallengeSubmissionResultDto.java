@@ -1,5 +1,6 @@
 package com.smartcampus.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -9,6 +10,7 @@ public class ChallengeSubmissionResultDto {
     private Long challengeId;
     private String challengeTitle;
     private LocalDate submittedDate;
+    private Instant submittedAt;
     private int scoreEarned;
     private int maxScore;
     private int correctCount;
@@ -53,6 +55,14 @@ public class ChallengeSubmissionResultDto {
 
     public void setSubmittedDate(LocalDate submittedDate) {
         this.submittedDate = submittedDate;
+    }
+
+    public Instant getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(Instant submittedAt) {
+        this.submittedAt = submittedAt;
     }
 
     public int getScoreEarned() {

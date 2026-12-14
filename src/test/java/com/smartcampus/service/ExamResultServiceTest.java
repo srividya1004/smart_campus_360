@@ -7,13 +7,16 @@ import com.smartcampus.entity.Faculty;
 import com.smartcampus.entity.ResultStatus;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Student;
+import com.smartcampus.entity.Subject;
 import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.repository.ExamResultRepository;
 import com.smartcampus.repository.ExaminationRepository;
 import com.smartcampus.repository.FacultyRepository;
+import com.smartcampus.repository.FacultySubjectAssignmentRepository;
 import com.smartcampus.repository.StudentRepository;
+import com.smartcampus.repository.StudentSubjectEnrollmentRepository;
 import com.smartcampus.repository.TimetableEntryRepository;
 import com.smartcampus.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -56,6 +59,12 @@ class ExamResultServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private FacultySubjectAssignmentRepository assignmentRepository;
+
+    @Mock
+    private StudentSubjectEnrollmentRepository enrollmentRepository;
 
     @InjectMocks
     private ExamResultService examResultService;
@@ -127,7 +136,6 @@ class ExamResultServiceTest {
         when(studentRepository.findById(10L)).thenReturn(Optional.of(student));
         when(userRepository.findByUsername("meera")).thenReturn(Optional.of(facultyUser));
         when(facultyRepository.findByEmailIgnoreCase("meera@smartcampus.edu")).thenReturn(Optional.of(faculty));
-        when(timetableEntryRepository.findByFacultyIdOrderByDayOfWeekAscStartTimeAsc(1L)).thenReturn(List.of());
 
         assertThatThrownBy(() -> examResultService.enterMarks(buildDto(2L, 10L, 75.0), facultyAuth))
                 .isInstanceOf(AccessDeniedException.class);
@@ -176,6 +184,56 @@ class ExamResultServiceTest {
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> examResultService.getResultById(200L, studentAuth))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void enterMarksValidatesInternalAndExternalBoundsAndComputesTotal() {
+        Authentication adminAuth = new UsernamePasswordAuthenticationToken(
+                "admin", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        Subject subject = new Subject();
+        ReflectionTestUtils.setField(subject, "id", 15L);
+        subject.setSubjectCode("CS501");
+        subject.setSubjectName("DBMS");
+        subject.setDepartment("Computer Science");
+        subject.setSemester(5);
+        subject.setMaxInternalMarks(30);
+        subject.setMaxExternalMarks(70);
+
+        Examination exam = buildExam(1L, "Computer Science", "DBMS", 100, 40);
+        exam.setSubjectEntity(subject);
+        Student student = buildStudent(10L, "CS2026-001", "Aarav Patel", "aarav@smartcampus.edu");
+
+        when(examinationRepository.findById(1L)).thenReturn(Optional.of(exam));
+        when(studentRepository.findById(10L)).thenReturn(Optional.of(student));
+        when(examResultRepository.existsByExaminationIdAndStudentId(1L, 10L)).thenReturn(false);
+        when(examResultRepository.save(any(ExamResult.class))).thenAnswer(inv -> {
+            ExamResult saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 55L);
+            return saved;
+        });
+
+        ExamResultDto validSplit = new ExamResultDto();
+        validSplit.setExamId(1L);
+        validSplit.setStudentId(10L);
+        validSplit.setInternalMarks(25.0);
+        validSplit.setExternalMarks(60.0);
+
+        ExamResultDto saved = examResultService.enterMarks(validSplit, adminAuth);
+        assertThat(saved.getInternalMarks()).isEqualTo(25.0);
+        assertThat(saved.getExternalMarks()).isEqualTo(60.0);
+        assertThat(saved.getMarksObtained()).isEqualTo(85.0);
+        assertThat(saved.getPercentage()).isEqualTo(85.0);
+        assertThat(saved.getResultStatus()).isEqualTo(ResultStatus.PASS);
+
+        ExamResultDto overInternal = new ExamResultDto();
+        overInternal.setExamId(1L);
+        overInternal.setStudentId(10L);
+        overInternal.setInternalMarks(35.0);
+        overInternal.setExternalMarks(50.0);
+
+        assertThatThrownBy(() -> examResultService.enterMarks(overInternal, adminAuth))
+                .isInstanceOf(BadRequestException.class);
     }
 
     private Examination buildExam(Long id, String dept, String subject, int max, int pass) {

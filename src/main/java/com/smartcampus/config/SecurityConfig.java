@@ -73,21 +73,32 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/",
-                                "/index.html",
                                 "/login.html",
+                                "/forgot-password.html",
                                 "/css/**",
                                 "/js/**",
+                                "/images/**",
                                 "/error",
                                 "/api/auth/login",
                                 "/api/auth/logout",
                                 "/api/auth/me",
-                                "/api/auth/csrf"
+                                "/api/auth/csrf",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/auth/reset-password/validate"
                         ).permitAll()
-                        .requestMatchers("/students.html", "/faculty.html").hasAnyRole("ADMIN", "FACULTY")
+                        .requestMatchers("/academics.html", "/students.html", "/faculty.html").hasRole("ADMIN")
                         .requestMatchers("/placements.html", "/success-center.html").hasAnyRole("ADMIN", "STUDENT")
                         .requestMatchers("/attendance.html", "/timetable.html", "/examinations.html", "/notifications.html", "/leave.html", "/placement-gap.html", "/challenges.html")
                                 .hasAnyRole("ADMIN", "FACULTY", "STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/academics/student/overview")
+                                .hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/academics/departments", "/api/academics/sections", "/api/academics/subjects", "/api/academics/assignments", "/api/academics/enrollments")
+                                .hasAnyRole("ADMIN", "FACULTY", "STUDENT")
+                        .requestMatchers("/api/academics/**")
+                                .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/students/me")
+                                .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/students", "/api/students/**")
                                 .hasAnyRole("ADMIN", "FACULTY")
                         .requestMatchers(HttpMethod.POST, "/api/students", "/api/students/**")
@@ -98,8 +109,10 @@ public class SecurityConfig {
                                 .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/students/**")
                                 .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/faculty/me")
+                                .hasRole("FACULTY")
                         .requestMatchers(HttpMethod.GET, "/api/faculty", "/api/faculty/**")
-                                .hasAnyRole("ADMIN", "FACULTY")
+                                .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/faculty", "/api/faculty/**")
                                 .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/faculty/**")
@@ -150,6 +163,12 @@ public class SecurityConfig {
                                 .hasRole("ADMIN")
                         .requestMatchers("/api/placements/companies", "/api/placements/companies/**")
                                 .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/placements/drives/*/export")
+                                .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/placements/drives/*/eligibility")
+                                .hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.POST, "/api/placements/drives/*/apply")
+                                .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/placements/drives", "/api/placements/drives/**")
                                 .hasAnyRole("ADMIN", "STUDENT")
                         .requestMatchers(HttpMethod.POST, "/api/placements/drives", "/api/placements/drives/**")
@@ -196,29 +215,48 @@ public class SecurityConfig {
                                 .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/leaves/**")
                                 .hasAnyRole("ADMIN", "FACULTY", "STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/placement-gap/drives", "/api/placement-gap/drives/*/requirements", "/api/placement-gap/resources")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/placement-gap/drives",
+                                "/api/placement-gap/drives/*/requirements",
+                                "/api/placement-gap/resources",
+                                "/api/placement-gap/roles",
+                                "/api/placement-gap/roles/*/questions")
                                 .hasAnyRole("ADMIN", "FACULTY", "STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/placement-gap/skills/me", "/api/placement-gap/analyze/**", "/api/placement-gap/progress/me")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/placement-gap/skills/me",
+                                "/api/placement-gap/analyze/**",
+                                "/api/placement-gap/progress/me",
+                                "/api/placement-gap/assessments/me",
+                                "/api/placement-gap/assessments/*")
                                 .hasRole("STUDENT")
-                        .requestMatchers(HttpMethod.POST, "/api/placement-gap/skills/me")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/placement-gap/skills/me",
+                                "/api/placement-gap/roles/*/assess")
                                 .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.PUT, "/api/placement-gap/skills/me/**", "/api/placement-gap/progress/**")
                                 .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.DELETE, "/api/placement-gap/skills/me/**")
                                 .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.POST, "/api/placement-gap/drives/*/requirements", "/api/placement-gap/resources")
-                                .hasAnyRole("ADMIN", "FACULTY")
+                                .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/placement-gap/requirements/**", "/api/placement-gap/resources/**")
-                                .hasAnyRole("ADMIN", "FACULTY")
+                                .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/placement-gap/resources/**")
-                                .hasAnyRole("ADMIN", "FACULTY")
+                                .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/placement-gap/requirements/**")
-                                .hasAnyRole("ADMIN", "FACULTY")
+                                .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/challenges/*/questions")
                                 .hasAnyRole("ADMIN", "FACULTY")
-                        .requestMatchers(HttpMethod.GET, "/api/challenges/dashboard/me", "/api/challenges/personalized")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/challenges/dashboard/me",
+                                "/api/challenges/personalized",
+                                "/api/challenges/attempts/*")
                                 .hasRole("STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/challenges", "/api/challenges/leaderboard", "/api/challenges/*")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/challenges",
+                                "/api/challenges/topics",
+                                "/api/challenges/leaderboard",
+                                "/api/challenges/*")
                                 .hasAnyRole("ADMIN", "FACULTY", "STUDENT")
                         .requestMatchers(HttpMethod.POST, "/api/challenges/*/submit")
                                 .hasRole("STUDENT")

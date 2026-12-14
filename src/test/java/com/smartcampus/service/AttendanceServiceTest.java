@@ -8,13 +8,17 @@ import com.smartcampus.entity.Faculty;
 import com.smartcampus.entity.FacultyStatus;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Student;
+import com.smartcampus.entity.Subject;
 import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.AttendanceRepository;
 import com.smartcampus.repository.FacultyRepository;
+import com.smartcampus.repository.FacultySubjectAssignmentRepository;
 import com.smartcampus.repository.StudentRepository;
+import com.smartcampus.repository.StudentSubjectEnrollmentRepository;
+import com.smartcampus.repository.SubjectRepository;
 import com.smartcampus.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +55,15 @@ class AttendanceServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private SubjectRepository subjectRepository;
+
+    @Mock
+    private FacultySubjectAssignmentRepository assignmentRepository;
+
+    @Mock
+    private StudentSubjectEnrollmentRepository enrollmentRepository;
 
     @InjectMocks
     private AttendanceService attendanceService;
@@ -180,6 +193,40 @@ class AttendanceServiceTest {
         attendanceService.deleteAttendance(77L);
 
         verify(attendanceRepository).deleteById(77L);
+    }
+
+    @Test
+    void facultyCannotMarkAttendanceForUnassignedSubject() {
+        Authentication facultyAuth = new UsernamePasswordAuthenticationToken(
+                "meera", null, List.of(new SimpleGrantedAuthority("ROLE_FACULTY")));
+
+        User facultyUser = new User();
+        facultyUser.setUsername("meera");
+        facultyUser.setEmail("fac-001@smartcampus.edu");
+        facultyUser.setRole(Role.FACULTY);
+
+        Student student = buildStudent(1L, "CS2026-001", "Aarav Patel", "aarav@smartcampus.edu");
+        Faculty faculty = buildFaculty(2L, "FAC-001", "Dr. Meera Nair", FacultyStatus.ACTIVE);
+        Subject subject = new Subject();
+        ReflectionTestUtils.setField(subject, "id", 8L);
+        subject.setSubjectCode("CS501");
+        subject.setSubjectName("DBMS");
+        subject.setDepartment("Computer Science");
+        subject.setSemester(5);
+
+        AttendanceDto dto = buildDto(1L, 2L, "DBMS", AttendanceStatus.PRESENT);
+        dto.setSubjectId(8L);
+        dto.setSection("A");
+
+        when(subjectRepository.findById(8L)).thenReturn(Optional.of(subject));
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
+        when(facultyRepository.findById(2L)).thenReturn(Optional.of(faculty));
+        when(userRepository.findByUsername("meera")).thenReturn(Optional.of(facultyUser));
+        when(facultyRepository.findByEmailIgnoreCase("fac-001@smartcampus.edu")).thenReturn(Optional.of(faculty));
+        when(assignmentRepository.findByFacultyIdOrderByIdAsc(2L)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> attendanceService.markAttendance(dto, facultyAuth))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     private Student buildStudent(Long id, String roll, String name, String email) {

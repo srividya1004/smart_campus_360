@@ -21,6 +21,8 @@ public class ExaminationDto {
     @Size(max = 120, message = "Subject must be at most 120 characters")
     private String subject;
 
+    private Long subjectId;
+
     @NotBlank(message = "Department is required")
     @Size(max = 100, message = "Department must be at most 100 characters")
     private String department;
@@ -70,6 +72,14 @@ public class ExaminationDto {
 
     public void setSubject(String subject) {
         this.subject = subject;
+    }
+
+    public Long getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(Long subjectId) {
+        this.subjectId = subjectId;
     }
 
     public String getDepartment() {

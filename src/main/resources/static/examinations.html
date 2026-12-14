@@ -57,13 +57,20 @@
                             </div>
 
                             <div class="field">
+                                <label for="examSubjectId">Linked Subject (Optional)</label>
+                                <select id="examSubjectId" onchange="onExamSubjectChange()">
+                                    <option value="">Manual subject entry</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
                                 <label for="examSubject">Subject</label>
                                 <input id="examSubject" placeholder="e.g. Database Systems" required>
                             </div>
 
                             <div class="field">
                                 <label for="examDepartment">Department</label>
-                                <input id="examDepartment" placeholder="e.g. Computer Science" required>
+                                <select id="examDepartment" required onchange="onExamDeptChange()"></select>
                             </div>
 
                             <div class="field">
@@ -119,17 +126,32 @@
                         <div class="form-grid">
                             <div class="field">
                                 <label for="resultExamId">Examination</label>
-                                <select id="resultExamId" required onchange="updateExamMarksHint()"></select>
+                                <select id="resultExamId" required onchange="onMarksExamChange()"></select>
                             </div>
 
                             <div class="field">
-                                <label for="resultStudentId">Student</label>
+                                <label for="marksSectionFilter">Filter Section (Optional)</label>
+                                <input id="marksSectionFilter" maxlength="20" placeholder="e.g. A" oninput="onMarksSectionFilterInput()">
+                            </div>
+
+                            <div class="field">
+                                <label for="resultStudentId">Student <span class="field-hint" id="marksStudentHint"></span></label>
                                 <select id="resultStudentId" required></select>
                             </div>
 
                             <div class="field">
-                                <label for="marksObtained">Marks Obtained <span class="field-hint" id="marksBoundHint"></span></label>
-                                <input id="marksObtained" type="number" step="0.01" min="0" placeholder="Enter score" required>
+                                <label for="internalMarks">Internal Marks <span class="field-hint" id="internalBoundHint"></span></label>
+                                <input id="internalMarks" type="number" step="0.01" min="0" placeholder="e.g. 26" oninput="syncTotalMarks()" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="externalMarks">External Marks <span class="field-hint" id="externalBoundHint"></span></label>
+                                <input id="externalMarks" type="number" step="0.01" min="0" placeholder="e.g. 58" oninput="syncTotalMarks()" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="marksObtained">Total Marks <span class="field-hint" id="marksBoundHint"></span></label>
+                                <input id="marksObtained" type="number" step="0.01" min="0" placeholder="Auto-calculated" readonly required>
                             </div>
                         </div>
 
@@ -149,11 +171,16 @@
                             <h2 id="examsListTitle">Scheduled Examinations</h2>
                             <p style="font-size: 0.85rem; color: var(--sc-muted);">Upcoming and scheduled examinations visible to your role.</p>
                         </div>
-                        <div class="search-box">
-                            <span class="search-icon" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            </span>
-                            <input id="examSearch" placeholder="Search exams by name, subject or department..." oninput="renderExams()">
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <div class="search-box" style="min-width: 210px;">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input id="examSearch" placeholder="Search exams by name, subject or department..." oninput="renderExams()">
+                            </div>
+                            <select id="examDeptFilter" style="width: auto;" onchange="renderExams()" aria-label="Filter exams by department">
+                                <option value="">All Departments</option>
+                            </select>
                         </div>
                     </div>
 
@@ -209,7 +236,9 @@
                                 <th>Result ID</th>
                                 <th>Exam &amp; Subject</th>
                                 <th>Student</th>
-                                <th>Marks</th>
+                                <th>Internal</th>
+                                <th>External</th>
+                                <th>Total / Max</th>
                                 <th>Percentage</th>
                                 <th>Outcome</th>
                                 <th id="resultActionsHeader">Actions</th>
@@ -242,6 +271,8 @@
     let exams = [];
     let results = [];
     let students = [];
+    let subjectsList = [];
+    let activeDepartments = [];
 
     let editingExamId = null;
     let editingResultId = null;
@@ -321,36 +352,181 @@
 
         await SmartCampusApp.ensureCsrfToken();
 
+        activeDepartments = await SmartCampusApp.fetchDepartments(true);
+        populateExamDepartmentFilter();
+
         if (canEnterMarks) {
-            await loadStudentsDropdown();
+            await loadStudentsAndSubjects();
         }
         await loadAllData();
     }
 
-    async function loadStudentsDropdown() {
+    function populateExamDepartmentFilter() {
+        const filterEl = document.getElementById("examDeptFilter");
+        if (SmartCampusApp.isDepartmentAdmin(currentUser) || isStudent) {
+            filterEl.classList.add("hidden");
+            return;
+        }
+        SmartCampusApp.populateDepartmentSelect(filterEl, {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "All Departments",
+            includeAllOption: true
+        });
+    }
+
+    function renderExamSubjectOptions(deptFilter = "") {
+        const examSubjectSelect = document.getElementById("examSubjectId");
+        const prev = examSubjectSelect.value;
+        const filtered = subjectsList.filter(s =>
+            !deptFilter || (s.department || "").toLowerCase() === deptFilter.toLowerCase()
+        );
+        examSubjectSelect.innerHTML = filtered.length === 0
+            ? `<option value="">Manual subject entry</option>`
+            : `<option value="">Manual subject entry...</option>` +
+              filtered.map(s =>
+                  `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.subjectCode)} - ${SmartCampusApp.escapeHtml(s.subjectName)} (Sem ${s.semester})</option>`
+              ).join("");
+        if (prev && filtered.some(s => String(s.id) === String(prev))) {
+            examSubjectSelect.value = prev;
+        }
+    }
+
+    function onExamDeptChange() {
+        const deptName = document.getElementById("examDepartment").value;
+        renderExamSubjectOptions(deptName);
+    }
+
+    async function loadStudentsAndSubjects() {
         try {
-            const response = await SmartCampusApp.apiFetch("/api/students");
-            if (response.ok) {
-                students = await response.json();
-            }
+            const [studentsRes, subjectsRes] = await Promise.all([
+                SmartCampusApp.apiFetch("/api/students"),
+                SmartCampusApp.apiFetch("/api/academics/subjects")
+            ]);
+            if (studentsRes.ok) students = await studentsRes.json();
+            if (subjectsRes.ok) subjectsList = await subjectsRes.json();
         } catch {
             students = [];
+            subjectsList = [];
         }
 
+        if (isAdmin) {
+            SmartCampusApp.populateDepartmentSelect(document.getElementById("examDepartment"), {
+                departments: activeDepartments,
+                user: currentUser,
+                valueField: "name",
+                placeholder: "Select Department",
+                emptyText: "No departments available"
+            });
+        }
+        renderExamSubjectOptions(document.getElementById("examDepartment").value);
+
+        if (isAdmin) {
+            populateMarksStudentSelect(students);
+        } else {
+            populateMarksStudentSelect([], "(Select an examination first)");
+        }
+    }
+
+    function populateMarksStudentSelect(list, hintText = "") {
         const select = document.getElementById("resultStudentId");
-        if (students.length === 0) {
+        const hintEl = document.getElementById("marksStudentHint");
+        hintEl.textContent = hintText;
+        if (!list || list.length === 0) {
             select.innerHTML = `<option value="">No students available</option>`;
         } else {
             select.innerHTML = `<option value="">Select student...</option>` +
-                students.map(s =>
-                    `<option value="${s.id}">${SmartCampusApp.escapeHtml(s.rollNumber)} - ${SmartCampusApp.escapeHtml(s.name)} (${SmartCampusApp.escapeHtml(s.department)} Sem ${s.semester})</option>`
-                ).join("");
+                list.map(s => {
+                    const id = s.studentId || s.id;
+                    const roll = s.studentRollNumber || s.rollNumber;
+                    const name = s.studentName || s.name;
+                    const dept = s.subjectDepartment || s.studentDepartment || s.department;
+                    const sem = s.subjectSemester || s.studentSemester || s.semester;
+                    const sec = s.section || s.studentSection;
+                    const secText = sec ? ` Sec ${sec}` : "";
+                    return `<option value="${id}">${SmartCampusApp.escapeHtml(roll)} - ${SmartCampusApp.escapeHtml(name)} (${SmartCampusApp.escapeHtml(dept)} Sem ${sem}${SmartCampusApp.escapeHtml(secText)})</option>`;
+                }).join("");
+        }
+    }
+
+    function onExamSubjectChange() {
+        const subjectId = Number(document.getElementById("examSubjectId").value);
+        const sub = subjectsList.find(s => s.id === subjectId);
+        if (!sub) return;
+        document.getElementById("examSubject").value = sub.subjectName;
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("examDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: sub.department,
+            allowLegacyValue: true
+        });
+        document.getElementById("examSemester").value = sub.semester;
+        if (sub.maxInternalMarks != null && sub.maxExternalMarks != null) {
+            const totalMax = Number(sub.maxInternalMarks) + Number(sub.maxExternalMarks);
+            if (totalMax > 0) {
+                document.getElementById("maximumMarks").value = totalMax;
+            }
+        }
+    }
+
+    let marksSectionTimer = null;
+    function onMarksSectionFilterInput() {
+        clearTimeout(marksSectionTimer);
+        marksSectionTimer = setTimeout(() => onMarksExamChange(), 250);
+    }
+
+    async function onMarksExamChange() {
+        updateExamMarksHint();
+        const examId = Number(document.getElementById("resultExamId").value);
+        const exam = exams.find(e => e.id === examId);
+        const sectionVal = document.getElementById("marksSectionFilter").value.trim();
+
+        if (!exam || !exam.subjectId) {
+            if (!isAdmin) {
+                populateMarksStudentSelect([], "(Select an examination first)");
+                return;
+            }
+            const filtered = sectionVal
+                ? students.filter(s => (s.section || "").toLowerCase() === sectionVal.toLowerCase())
+                : students;
+            populateMarksStudentSelect(filtered);
+            return;
+        }
+
+        const params = new URLSearchParams({ subjectId: String(exam.subjectId) });
+        if (sectionVal) params.append("section", sectionVal);
+        try {
+            const res = await SmartCampusApp.apiFetch(`/api/academics/enrollments?${params.toString()}`);
+            if (res.ok) {
+                const enrolled = await res.json();
+                populateMarksStudentSelect(enrolled, `(${enrolled.length} enrolled)`);
+            } else {
+                populateMarksStudentSelect([], "(Not assigned for this subject/section)");
+            }
+        } catch {
+            populateMarksStudentSelect([]);
+        }
+    }
+
+    function syncTotalMarks() {
+        const intVal = document.getElementById("internalMarks").value;
+        const extVal = document.getElementById("externalMarks").value;
+        const totalInput = document.getElementById("marksObtained");
+        if (intVal !== "" || extVal !== "") {
+            const sum = (Number(intVal || 0) + Number(extVal || 0));
+            totalInput.value = Number.isFinite(sum) ? sum.toFixed(2).replace(/\.00$/, "") : "";
+        } else {
+            totalInput.value = "";
         }
     }
 
     async function loadAllData() {
         const examCols = isAdmin ? 9 : 8;
-        const resCols = canEnterMarks ? 7 : 6;
+        const resCols = canEnterMarks ? 9 : 8;
         document.getElementById("examTable").innerHTML = `<tr><td colspan="${examCols}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>`;
         document.getElementById("resultsTable").innerHTML = `<tr><td colspan="${resCols}"><div class="skeleton-bar" style="width: 100%;"></div></td></tr>`;
 
@@ -409,13 +585,36 @@
         const examId = Number(document.getElementById("resultExamId").value);
         const exam = exams.find(e => e.id === examId);
         const hintEl = document.getElementById("marksBoundHint");
+        const intHint = document.getElementById("internalBoundHint");
+        const extHint = document.getElementById("externalBoundHint");
+        const intInput = document.getElementById("internalMarks");
+        const extInput = document.getElementById("externalMarks");
         const marksInput = document.getElementById("marksObtained");
+
         if (exam) {
             hintEl.textContent = `(0 - ${exam.maximumMarks}, Pass: ${exam.passingMarks})`;
             marksInput.max = exam.maximumMarks;
+            const linkedSubject = exam.subjectId
+                ? subjectsList.find(s => s.id === exam.subjectId)
+                : null;
+            if (linkedSubject) {
+                intHint.textContent = `(Max ${linkedSubject.maxInternalMarks})`;
+                extHint.textContent = `(Max ${linkedSubject.maxExternalMarks})`;
+                intInput.max = linkedSubject.maxInternalMarks;
+                extInput.max = linkedSubject.maxExternalMarks;
+            } else {
+                intHint.textContent = `(0 - ${exam.maximumMarks})`;
+                extHint.textContent = `(0 - ${exam.maximumMarks})`;
+                intInput.max = exam.maximumMarks;
+                extInput.max = exam.maximumMarks;
+            }
         } else {
             hintEl.textContent = "";
+            intHint.textContent = "";
+            extHint.textContent = "";
             marksInput.removeAttribute("max");
+            intInput.removeAttribute("max");
+            extInput.removeAttribute("max");
         }
     }
 
@@ -436,12 +635,15 @@
 
     function renderExams() {
         const search = document.getElementById("examSearch").value.trim().toLowerCase();
+        const deptFilter = document.getElementById("examDeptFilter").value.trim().toLowerCase();
         const examCols = isAdmin ? 9 : 8;
 
-        const filtered = exams.filter(e =>
-            [e.examName, e.subject, e.department, String(e.semester)]
-                .some(v => (v || "").toLowerCase().includes(search))
-        );
+        const filtered = exams.filter(e => {
+            const matchSearch = [e.examName, e.subject, e.department, String(e.semester)]
+                .some(v => (v || "").toLowerCase().includes(search));
+            const matchDept = !deptFilter || (e.department || "").trim().toLowerCase() === deptFilter;
+            return matchSearch && matchDept;
+        });
 
         const table = document.getElementById("examTable");
         if (filtered.length === 0) {
@@ -474,7 +676,7 @@
         const search = document.getElementById("resultSearch").value.trim().toLowerCase();
         const examFilter = document.getElementById("filterExamId").value;
         const statusFilter = document.getElementById("filterResultStatus").value;
-        const resCols = canEnterMarks ? 7 : 6;
+        const resCols = canEnterMarks ? 9 : 8;
 
         const filtered = results.filter(r => {
             const matchesSearch = !search || [
@@ -490,12 +692,14 @@
 
         const table = document.getElementById("resultsTable");
         if (filtered.length === 0) {
-            table.innerHTML = `<tr><td colspan="${resCols}"><div class="table-state"><h3>No results found</h3><p>${canEnterMarks ? "Use Enter Marks to record student scores." : "No examination results have been published for your account yet."}</p></div></td></tr>`;
+            table.innerHTML = `<tr><td colspan="${resCols}"><div class="table-state"><h3>No results found</h3><p>${canEnterMarks ? "Use Enter Marks to record student internal and external scores." : "No examination results have been published for your account yet."}</p></div></td></tr>`;
             return;
         }
 
         table.innerHTML = filtered.map(r => {
             const passingPct = r.maximumMarks ? (r.passingMarks * 100) / r.maximumMarks : 40;
+            const internalCell = r.internalMarks != null ? r.internalMarks : `<span style="color:var(--sc-muted);">-</span>`;
+            const externalCell = r.externalMarks != null ? r.externalMarks : `<span style="color:var(--sc-muted);">-</span>`;
             return `
                 <tr>
                     <td><span class="roll-pill">#${r.id}</span></td>
@@ -512,6 +716,8 @@
                             </div>
                         </div>
                     </td>
+                    <td>${internalCell}</td>
+                    <td>${externalCell}</td>
                     <td><strong>${r.marksObtained}</strong> / ${r.maximumMarks}</td>
                     <td>${percentageCell(r.percentage, passingPct)}</td>
                     <td>${resultChip(r.resultStatus)}</td>
@@ -531,6 +737,14 @@
         if (!isAdmin) return;
         editingExamId = null;
         document.getElementById("examForm").reset();
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("examDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available"
+        });
+        renderExamSubjectOptions(document.getElementById("examDepartment").value);
         document.getElementById("maximumMarks").value = 100;
         document.getElementById("passingMarks").value = 40;
         document.getElementById("examFormTitle").textContent = "Schedule Examination";
@@ -551,8 +765,18 @@
 
         editingExamId = id;
         document.getElementById("examName").value = e.examName;
+        SmartCampusApp.populateDepartmentSelect(document.getElementById("examDepartment"), {
+            departments: activeDepartments,
+            user: currentUser,
+            valueField: "name",
+            placeholder: "Select Department",
+            emptyText: "No departments available",
+            currentValue: e.department || "",
+            allowLegacyValue: true
+        });
+        renderExamSubjectOptions(e.department);
+        document.getElementById("examSubjectId").value = e.subjectId ? String(e.subjectId) : "";
         document.getElementById("examSubject").value = e.subject;
-        document.getElementById("examDepartment").value = e.department;
         document.getElementById("examSemester").value = e.semester;
         document.getElementById("examDate").value = e.examDate;
         document.getElementById("examStartTime").value = formatTime(e.startTime);
@@ -573,8 +797,10 @@
         SmartCampusApp.hideAlert("examMessage");
         SmartCampusApp.hideAlert("statusAlert");
 
+        const subjectIdVal = document.getElementById("examSubjectId").value;
         const payload = {
             examName: document.getElementById("examName").value.trim(),
+            subjectId: subjectIdVal ? Number(subjectIdVal) : null,
             subject: document.getElementById("examSubject").value.trim(),
             department: document.getElementById("examDepartment").value.trim(),
             semester: Number(document.getElementById("examSemester").value),
@@ -644,9 +870,14 @@
         if (!canEnterMarks) return;
         editingResultId = null;
         document.getElementById("marksForm").reset();
+        if (isAdmin) {
+            populateMarksStudentSelect(students);
+        } else {
+            populateMarksStudentSelect([], "(Select an examination first)");
+        }
         updateExamMarksHint();
         document.getElementById("marksFormTitle").textContent = "Enter Student Marks";
-        document.getElementById("marksFormSubtitle").textContent = "Percentage and PASS/FAIL status are calculated automatically from exam passing marks.";
+        document.getElementById("marksFormSubtitle").textContent = "Enter internal and external marks directly. Total, percentage, and PASS/FAIL status update automatically.";
         SmartCampusApp.hideAlert("marksMessage");
         document.getElementById("marksFormPanel").classList.remove("hidden");
     }
@@ -656,20 +887,22 @@
         SmartCampusApp.hideAlert("marksMessage");
     }
 
-    function editResult(id) {
+    async function editResult(id) {
         if (!canEnterMarks) return;
         const r = results.find(item => item.id === id);
         if (!r) return;
 
         editingResultId = id;
         document.getElementById("resultExamId").value = String(r.examId);
+        await onMarksExamChange();
         document.getElementById("resultStudentId").value = String(r.studentId);
-        document.getElementById("marksObtained").value = r.marksObtained;
-        updateExamMarksHint();
+        document.getElementById("internalMarks").value = r.internalMarks != null ? r.internalMarks : 0;
+        document.getElementById("externalMarks").value = r.externalMarks != null ? r.externalMarks : (r.marksObtained ?? 0);
+        syncTotalMarks();
 
         SmartCampusApp.hideAlert("marksMessage");
         document.getElementById("marksFormTitle").textContent = `Update Marks #${r.id}`;
-        document.getElementById("marksFormSubtitle").textContent = `Updating score for ${r.studentName} in ${r.examName}.`;
+        document.getElementById("marksFormSubtitle").textContent = `Updating internal and external marks for ${r.studentName} in ${r.examName}.`;
         document.getElementById("marksFormPanel").classList.remove("hidden");
         document.getElementById("marksFormPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -680,10 +913,16 @@
         SmartCampusApp.hideAlert("marksMessage");
         SmartCampusApp.hideAlert("statusAlert");
 
+        const internalMarks = Number(document.getElementById("internalMarks").value);
+        const externalMarks = Number(document.getElementById("externalMarks").value);
+        const totalMarks = Math.round((internalMarks + externalMarks) * 100) / 100;
+
         const payload = {
             examId: Number(document.getElementById("resultExamId").value),
             studentId: Number(document.getElementById("resultStudentId").value),
-            marksObtained: Number(document.getElementById("marksObtained").value)
+            internalMarks,
+            externalMarks,
+            marksObtained: totalMarks
         };
 
         const url = editingResultId ? `${RESULTS_API}/${editingResultId}` : RESULTS_API;

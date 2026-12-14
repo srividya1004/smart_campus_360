@@ -22,7 +22,9 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         String identifier = username == null ? "" : username.trim();
         User user = userRepository.findByUsername(identifier)
+                .or(() -> userRepository.findByUsernameIgnoreCase(identifier))
                 .or(() -> userRepository.findByEmail(identifier))
+                .or(() -> userRepository.findByEmailIgnoreCase(identifier))
                 .orElseThrow(() -> new UsernameNotFoundException("Invalid username or password"));
 
         return org.springframework.security.core.userdetails.User.builder()

@@ -17,6 +17,7 @@ import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.repository.DriveSkillRequirementRepository;
 import com.smartcampus.repository.ExamResultRepository;
+import com.smartcampus.repository.NotificationRepository;
 import com.smartcampus.repository.PlacementApplicationRepository;
 import com.smartcampus.repository.PlacementCompanyRepository;
 import com.smartcampus.repository.PlacementDriveRepository;
@@ -66,6 +67,15 @@ class PlacementServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
+
+    @Mock
+    private PlacementFileStorageService fileStorageService;
+
+    @Mock
+    private PlacementExcelExportService excelExportService;
 
     @InjectMocks
     private PlacementService placementService;
@@ -277,7 +287,11 @@ class PlacementServiceTest {
 
     @Test
     void deleteDrivePreventsDeletionWhenSkillRequirementsExist() {
-        when(driveRepository.existsById(10L)).thenReturn(true);
+        PlacementCompany company = buildCompany(1L, "Vertex Systems", "Bengaluru");
+        PlacementDrive drive = buildDrive(
+                10L, company, "Software Engineer", 7.0, "Computer Science", 6,
+                LocalDate.now().plusDays(5), LocalDate.now().plusDays(10), DriveStatus.OPEN);
+        when(driveRepository.findWithCompanyById(10L)).thenReturn(Optional.of(drive));
         when(applicationRepository.existsByPlacementDriveId(10L)).thenReturn(false);
         when(driveRequirementRepository.existsByPlacementDriveId(10L)).thenReturn(true);
 

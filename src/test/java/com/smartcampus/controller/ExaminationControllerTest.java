@@ -52,12 +52,12 @@ class ExaminationControllerTest {
     @WithMockUser(roles = "ADMIN")
     void adminCanManageExaminationsAndResults() throws Exception {
         when(examinationService.getExaminations(any(), any(), any())).thenReturn(List.of(sampleExam(1L)));
-        when(examinationService.createExamination(any(ExaminationDto.class))).thenReturn(sampleExam(1L));
-        when(examinationService.updateExamination(eq(1L), any(ExaminationDto.class))).thenReturn(sampleExam(1L));
-        doNothing().when(examinationService).deleteExamination(1L);
+        when(examinationService.createExamination(any(ExaminationDto.class), any())).thenReturn(sampleExam(1L));
+        when(examinationService.updateExamination(eq(1L), any(ExaminationDto.class), any())).thenReturn(sampleExam(1L));
+        doNothing().when(examinationService).deleteExamination(eq(1L), any());
 
         when(examResultService.enterMarks(any(ExamResultDto.class), any())).thenReturn(sampleResult(10L));
-        doNothing().when(examResultService).deleteResult(10L);
+        doNothing().when(examResultService).deleteResult(eq(10L), any());
 
         mockMvc.perform(get("/api/examinations"))
                 .andExpect(status().isOk())

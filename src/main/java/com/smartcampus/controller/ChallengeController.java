@@ -5,12 +5,14 @@ import com.smartcampus.dto.ChallengeDetailStudentDto;
 import com.smartcampus.dto.ChallengeQuestionAdminDto;
 import com.smartcampus.dto.ChallengeSubmissionDto;
 import com.smartcampus.dto.ChallengeSubmissionResultDto;
+import com.smartcampus.dto.ChallengeTopicGroupDto;
 import com.smartcampus.dto.LeaderboardEntryDto;
 import com.smartcampus.dto.PersonalizedChallengeDto;
 import com.smartcampus.dto.SkillChallengeSummaryDto;
 import com.smartcampus.entity.ChallengeType;
 import com.smartcampus.entity.SkillCategory;
 import com.smartcampus.entity.SkillLevelLabel;
+import com.smartcampus.entity.TargetJobRole;
 import com.smartcampus.service.ChallengeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -53,6 +55,11 @@ public class ChallengeController {
                 includeInactive, category, difficulty, type, topic, authentication);
     }
 
+    @GetMapping("/topics")
+    public List<ChallengeTopicGroupDto> getTopics(Authentication authentication) {
+        return challengeService.getTopics(authentication);
+    }
+
     @GetMapping("/leaderboard")
     public List<LeaderboardEntryDto> getLeaderboard() {
         return challengeService.getLeaderboard();
@@ -63,11 +70,19 @@ public class ChallengeController {
         return ResponseEntity.ok(challengeService.getMyDashboard(authentication));
     }
 
+    @GetMapping("/attempts/{attemptId}")
+    public ResponseEntity<ChallengeSubmissionResultDto> getMyAttemptDetail(
+            @PathVariable Long attemptId,
+            Authentication authentication) {
+        return ResponseEntity.ok(challengeService.getMyAttemptDetail(attemptId, authentication));
+    }
+
     @GetMapping("/personalized")
     public List<PersonalizedChallengeDto> getPersonalizedChallenges(
+            @RequestParam(required = false) TargetJobRole targetRole,
             @RequestParam(required = false) Long driveId,
             Authentication authentication) {
-        return challengeService.getPersonalizedChallenges(driveId, authentication);
+        return challengeService.getPersonalizedChallenges(targetRole, driveId, authentication);
     }
 
     @GetMapping("/{id}")

@@ -49,6 +49,7 @@ public class AuthService {
         );
 
         User user = userRepository.findByUsername(authentication.getName())
+                .or(() -> userRepository.findByUsernameIgnoreCase(authentication.getName()))
                 .orElseThrow(() -> new UsernameNotFoundException("Authenticated user record not found"));
 
         if (request.getRole() == null || user.getRole() != request.getRole()) {
@@ -84,6 +85,7 @@ public class AuthService {
         }
 
         User user = userRepository.findByUsername(authentication.getName())
+                .or(() -> userRepository.findByUsernameIgnoreCase(authentication.getName()))
                 .orElseThrow(() -> new UsernameNotFoundException("Authenticated user record not found"));
 
         return UserProfileDto.fromEntity(user);

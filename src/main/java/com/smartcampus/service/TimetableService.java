@@ -13,6 +13,7 @@ import com.smartcampus.repository.FacultyRepository;
 import com.smartcampus.repository.StudentRepository;
 import com.smartcampus.repository.TimetableEntryRepository;
 import com.smartcampus.repository.UserRepository;
+import com.smartcampus.security.AdminScopeHelper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -61,7 +63,10 @@ public class TimetableService {
                     ownStudent.getSemester()
             );
         } else {
-            entries = timetableEntryRepository.findAllByOrderByDayOfWeekAscStartTimeAsc();
+            Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+            entries = timetableEntryRepository.findAllByOrderByDayOfWeekAscStartTimeAsc().stream()
+                    .filter(entry -> AdminScopeHelper.matchesDepartment(entry.getDepartment(), restrictedDept))
+                    .toList();
         }
 
         String deptFilter = normalizeOptional(department);
@@ -92,6 +97,8 @@ public class TimetableService {
                     || !entry.getSemester().equals(ownStudent.getSemester())) {
                 throw new AccessDeniedException("Students can view only their department and semester timetable");
             }
+        } else {
+            AdminScopeHelper.requireDepartmentAccess(entry.getDepartment(), authentication, userRepository, "view timetable entries");
         }
 
         return toDto(entry);
@@ -99,10 +106,16 @@ public class TimetableService {
 
     @Transactional
     public TimetableEntryDto createEntry(TimetableEntryDto dto) {
+        return createEntry(dto, null);
+    }
+
+    @Transactional
+    public TimetableEntryDto createEntry(TimetableEntryDto dto, Authentication authentication) {
         validateTimeRange(dto.getStartTime(), dto.getEndTime());
+        String department = normalizeRequired(dto.getDepartment());
+        AdminScopeHelper.requireDepartmentAccess(department, authentication, userRepository, "create timetable entries");
         Faculty faculty = findActiveFaculty(dto.getFacultyId());
 
-        String department = normalizeRequired(dto.getDepartment());
         String section = normalizeRequired(dto.getSection());
         String subject = normalizeRequired(dto.getSubject());
         String classroom = normalizeRequired(dto.getClassroom());
@@ -128,14 +141,21 @@ public class TimetableService {
 
     @Transactional
     public TimetableEntryDto updateEntry(Long id, TimetableEntryDto dto) {
+        return updateEntry(id, dto, null);
+    }
+
+    @Transactional
+    public TimetableEntryDto updateEntry(Long id, TimetableEntryDto dto, Authentication authentication) {
         validateId(id, "Timetable id");
         TimetableEntry existing = timetableEntryRepository.findWithFacultyById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Timetable entry not found with id: " + id));
+        AdminScopeHelper.requireDepartmentAccess(existing.getDepartment(), authentication, userRepository, "update timetable entries");
 
         validateTimeRange(dto.getStartTime(), dto.getEndTime());
+        String department = normalizeRequired(dto.getDepartment());
+        AdminScopeHelper.requireDepartmentAccess(department, authentication, userRepository, "move timetable entries");
         Faculty faculty = findActiveFaculty(dto.getFacultyId());
 
-        String department = normalizeRequired(dto.getDepartment());
         String section = normalizeRequired(dto.getSection());
         String subject = normalizeRequired(dto.getSubject());
         String classroom = normalizeRequired(dto.getClassroom());
@@ -160,8 +180,18 @@ public class TimetableService {
 
     @Transactional
     public void deleteEntry(Long id) {
+        deleteEntry(id, null);
+    }
+
+    @Transactional
+    public void deleteEntry(Long id, Authentication authentication) {
         validateId(id, "Timetable id");
-        if (!timetableEntryRepository.existsById(id)) {
+        Optional<String> restrictedDept = AdminScopeHelper.resolveRestrictedAdminDepartment(authentication, userRepository);
+        if (restrictedDept.isPresent()) {
+            TimetableEntry existing = timetableEntryRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Timetable entry not found with id: " + id));
+            AdminScopeHelper.requireDepartmentAccess(existing.getDepartment(), authentication, userRepository, "delete timetable entries");
+        } else if (!timetableEntryRepository.existsById(id)) {
             throw new ResourceNotFoundException("Timetable entry not found with id: " + id);
         }
         timetableEntryRepository.deleteById(id);

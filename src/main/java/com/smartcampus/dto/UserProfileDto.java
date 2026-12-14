@@ -10,16 +10,22 @@ public class UserProfileDto {
     private String fullName;
     private String email;
     private Role role;
+    private String department;
 
     public UserProfileDto() {
     }
 
     public UserProfileDto(Long id, String username, String fullName, String email, Role role) {
+        this(id, username, fullName, email, role, null);
+    }
+
+    public UserProfileDto(Long id, String username, String fullName, String email, Role role, String department) {
         this.id = id;
         this.username = username;
         this.fullName = fullName;
         this.email = email;
         this.role = role;
+        this.department = department;
     }
 
     public static UserProfileDto fromEntity(User user) {
@@ -28,7 +34,8 @@ public class UserProfileDto {
                 user.getUsername(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole()
+                user.getRole(),
+                user.getDepartment()
         );
     }
 
@@ -70,5 +77,13 @@ public class UserProfileDto {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
     }
 }

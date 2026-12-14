@@ -1,5 +1,6 @@
 package com.smartcampus.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.smartcampus.entity.FacultyStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -41,6 +42,15 @@ public class FacultyDto {
 
     @NotNull(message = "Status is required")
     private FacultyStatus status;
+
+    @Size(max = 80, message = "Username must be at most 80 characters")
+    private String username;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(min = 8, max = 100, message = "Initial password must be between 8 and 100 characters")
+    private String initialPassword;
+
+    private boolean loginAccountEnabled;
 
     public Long getId() {
         return id;
@@ -112,5 +122,29 @@ public class FacultyDto {
 
     public void setStatus(FacultyStatus status) {
         this.status = status;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getInitialPassword() {
+        return initialPassword;
+    }
+
+    public void setInitialPassword(String initialPassword) {
+        this.initialPassword = initialPassword;
+    }
+
+    public boolean isLoginAccountEnabled() {
+        return loginAccountEnabled;
+    }
+
+    public void setLoginAccountEnabled(boolean loginAccountEnabled) {
+        this.loginAccountEnabled = loginAccountEnabled;
     }
 }

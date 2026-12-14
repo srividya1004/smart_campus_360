@@ -24,4 +24,6 @@ public interface PlacementApplicationRepository extends JpaRepository<PlacementA
     boolean existsByStudentIdAndPlacementDriveId(Long studentId, Long driveId);
 
     boolean existsByPlacementDriveId(Long driveId);
+
+    boolean existsByStudentId(Long studentId);
 }

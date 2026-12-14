@@ -45,7 +45,7 @@ class StudentControllerTest {
     @WithMockUser(roles = "ADMIN")
     void getAllStudentsReturnsDtoList() throws Exception {
         StudentDto dto = sampleDto(1L);
-        when(studentService.getAllStudents()).thenReturn(List.of(dto));
+        when(studentService.getAllStudents(any())).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/students"))
                 .andExpect(status().isOk())
@@ -57,7 +57,7 @@ class StudentControllerTest {
     @Test
     @WithMockUser(roles = "FACULTY")
     void facultyCanReadStudents() throws Exception {
-        when(studentService.getAllStudents()).thenReturn(List.of(sampleDto(1L)));
+        when(studentService.getAllStudents(any())).thenReturn(List.of(sampleDto(1L)));
 
         mockMvc.perform(get("/api/students"))
                 .andExpect(status().isOk())
@@ -121,23 +121,36 @@ class StudentControllerTest {
 
     @Test
     @WithMockUser(roles = "FACULTY")
-    void facultyRoleCanAccessStudentsPage() throws Exception {
+    void facultyRoleCannotAccessStudentsOrFacultyPages() throws Exception {
         mockMvc.perform(get("/students.html"))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/faculty.html"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void publicFrontendAssetsAreAccessibleWithoutAuth() throws Exception {
+    void rootAndIndexRedirectToLoginWhenUnauthenticated() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
+        mockMvc.perform(get("/index.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
         mockMvc.perform(get("/login.html")).andExpect(status().isOk());
-        mockMvc.perform(get("/index.html")).andExpect(status().isOk());
         mockMvc.perform(get("/css/app.css")).andExpect(status().isOk());
         mockMvc.perform(get("/js/app.js")).andExpect(status().isOk());
     }
 
     @Test
+    @WithMockUser(roles = "STUDENT")
+    void authenticatedUserCanAccessIndexPage() throws Exception {
+        mockMvc.perform(get("/index.html")).andExpect(status().isOk());
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void getStudentByIdReturns404JsonWhenNotFound() throws Exception {
-        when(studentService.getStudentById(99L))
+        when(studentService.getStudentById(eq(99L), any()))
                 .thenThrow(new ResourceNotFoundException("Student not found with id: 99"));
 
         mockMvc.perform(get("/api/students/99"))
@@ -150,7 +163,7 @@ class StudentControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void addStudentReturnsCreatedWhenValid() throws Exception {
-        when(studentService.createStudent(any(StudentDto.class))).thenReturn(sampleDto(10L));
+        when(studentService.createStudent(any(StudentDto.class), any())).thenReturn(sampleDto(10L));
 
         mockMvc.perform(post("/api/students")
                         .with(csrf())
@@ -199,7 +212,7 @@ class StudentControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void addStudentReturns409OnConflict() throws Exception {
-        when(studentService.createStudent(any(StudentDto.class)))
+        when(studentService.createStudent(any(StudentDto.class), any()))
                 .thenThrow(new ConflictException("Roll number already exists"));
 
         mockMvc.perform(post("/api/students")
@@ -214,7 +227,7 @@ class StudentControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void updateStudentReturnsOk() throws Exception {
-        when(studentService.updateStudent(eq(1L), any(StudentDto.class))).thenReturn(sampleDto(1L));
+        when(studentService.updateStudent(eq(1L), any(StudentDto.class), any())).thenReturn(sampleDto(1L));
 
         mockMvc.perform(put("/api/students/1")
                         .with(csrf())
@@ -227,7 +240,7 @@ class StudentControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void deleteStudentReturnsNoContent() throws Exception {
-        doNothing().when(studentService).deleteStudent(1L);
+        doNothing().when(studentService).deleteStudent(eq(1L), any());
 
         mockMvc.perform(delete("/api/students/1").with(csrf()))
                 .andExpect(status().isNoContent());

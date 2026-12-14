@@ -55,6 +55,7 @@ public class NotificationService {
             String facultyDept = resolveFacultyDepartment(authentication);
             return all.stream()
                     .filter(n -> !n.getExpiryDate().isBefore(today))
+                    .filter(n -> n.getRecipientStudent() == null)
                     .filter(n -> n.getTargetRole() == NotificationTargetRole.ALL
                             || n.getTargetRole() == NotificationTargetRole.FACULTY)
                     .filter(n -> matchesDepartment(n.getDepartment(), facultyDept))
@@ -62,12 +63,15 @@ public class NotificationService {
                     .toList();
         }
 
-        String studentDept = resolveStudentDepartment(authentication);
+        Student student = resolveStudent(authentication);
+        String studentDept = student != null ? student.getDepartment() : null;
         return all.stream()
                 .filter(n -> !n.getExpiryDate().isBefore(today))
                 .filter(n -> n.getTargetRole() == NotificationTargetRole.ALL
                         || n.getTargetRole() == NotificationTargetRole.STUDENT)
-                .filter(n -> matchesDepartment(n.getDepartment(), studentDept))
+                .filter(n -> n.getRecipientStudent() != null
+                        ? (student != null && n.getRecipientStudent().getId().equals(student.getId()))
+                        : matchesDepartment(n.getDepartment(), studentDept))
                 .map(n -> toDto(n, today))
                 .toList();
     }
@@ -83,6 +87,9 @@ public class NotificationService {
                 throw new ResourceNotFoundException("Notification is expired or no longer available");
             }
             if (hasRole(authentication, "ROLE_FACULTY")) {
+                if (notification.getRecipientStudent() != null) {
+                    throw new AccessDeniedException("Notification is targeted to a specific student");
+                }
                 if (notification.getTargetRole() != NotificationTargetRole.ALL
                         && notification.getTargetRole() != NotificationTargetRole.FACULTY) {
                     throw new AccessDeniedException("Notification is not targeted to faculty");
@@ -95,7 +102,12 @@ public class NotificationService {
                         && notification.getTargetRole() != NotificationTargetRole.STUDENT) {
                     throw new AccessDeniedException("Notification is not targeted to students");
                 }
-                if (!matchesDepartment(notification.getDepartment(), resolveStudentDepartment(authentication))) {
+                Student ownStudent = resolveStudent(authentication);
+                if (notification.getRecipientStudent() != null) {
+                    if (ownStudent == null || !notification.getRecipientStudent().getId().equals(ownStudent.getId())) {
+                        throw new AccessDeniedException("Notification is targeted to another student");
+                    }
+                } else if (!matchesDepartment(notification.getDepartment(), ownStudent != null ? ownStudent.getDepartment() : null)) {
                     throw new AccessDeniedException("Notification is targeted to a different department");
                 }
             }
@@ -171,7 +183,7 @@ public class NotificationService {
                 .orElse(null);
     }
 
-    private String resolveStudentDepartment(Authentication authentication) {
+    private Student resolveStudent(Authentication authentication) {
         if (authentication == null) {
             return null;
         }
@@ -182,7 +194,6 @@ public class NotificationService {
         return studentRepository.findByUserId(user.getId())
                 .or(() -> studentRepository.findByEmailIgnoreCase(user.getEmail()))
                 .or(() -> studentRepository.findByRollNumberIgnoreCase(user.getUsername()))
-                .map(Student::getDepartment)
                 .orElse(null);
     }
 

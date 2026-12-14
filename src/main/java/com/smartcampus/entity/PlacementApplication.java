@@ -43,9 +43,24 @@ public class PlacementApplication {
     @Column(name = "student_cgpa", nullable = false)
     private Double studentCgpa;
 
+    @Column(name = "active_backlogs", nullable = false)
+    private Integer activeBacklogs = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ApplicationStatus status = ApplicationStatus.APPLIED;
+
+    @Column(name = "resume_file_name", length = 255)
+    private String resumeFileName;
+
+    @Column(name = "resume_stored_path", length = 500)
+    private String resumeStoredPath;
+
+    @Column(name = "resume_content_type", length = 120)
+    private String resumeContentType;
+
+    @Column(name = "resume_file_size")
+    private Long resumeFileSize;
 
     public PlacementApplication() {
     }
@@ -92,5 +107,45 @@ public class PlacementApplication {
 
     public void setStatus(ApplicationStatus status) {
         this.status = status;
+    }
+
+    public Integer getActiveBacklogs() {
+        return activeBacklogs;
+    }
+
+    public void setActiveBacklogs(Integer activeBacklogs) {
+        this.activeBacklogs = activeBacklogs;
+    }
+
+    public String getResumeFileName() {
+        return resumeFileName;
+    }
+
+    public void setResumeFileName(String resumeFileName) {
+        this.resumeFileName = resumeFileName;
+    }
+
+    public String getResumeStoredPath() {
+        return resumeStoredPath;
+    }
+
+    public void setResumeStoredPath(String resumeStoredPath) {
+        this.resumeStoredPath = resumeStoredPath;
+    }
+
+    public String getResumeContentType() {
+        return resumeContentType;
+    }
+
+    public void setResumeContentType(String resumeContentType) {
+        this.resumeContentType = resumeContentType;
+    }
+
+    public Long getResumeFileSize() {
+        return resumeFileSize;
+    }
+
+    public void setResumeFileSize(Long resumeFileSize) {
+        this.resumeFileSize = resumeFileSize;
     }
 }

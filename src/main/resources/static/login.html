@@ -41,7 +41,8 @@
         </ul>
 
         <div class="login-role-pills" id="showcaseRolePills" aria-label="Supported Campus Roles">
-            <span class="login-role-chip" data-role-pill="ADMIN">ADMIN</span>
+            <span class="login-role-chip" data-role-pill="GLOBAL_ADMIN">GLOBAL ADMIN</span>
+            <span class="login-role-chip" data-role-pill="DEPT_ADMIN">DEPT ADMIN / HOD</span>
             <span class="login-role-chip" data-role-pill="FACULTY">FACULTY</span>
             <span class="login-role-chip" data-role-pill="STUDENT">STUDENT</span>
         </div>
@@ -52,6 +53,7 @@
         <p class="login-subtitle">Select your campus role and enter your credentials to continue.</p>
 
         <div id="alreadySignedIn" class="alert alert-info hidden"></div>
+        <div id="loginSuccess" class="alert alert-success hidden" role="status"></div>
         <div id="loginError" class="alert alert-error hidden" role="alert"></div>
 
         <form id="loginForm" class="login-form" novalidate>
@@ -59,20 +61,33 @@
                 <label id="roleSelectorLabel">Select Role</label>
                 <div class="role-selector-grid" role="radiogroup" aria-labelledby="roleSelectorLabel">
                     <label class="role-option-label">
-                        <input type="radio" name="role" value="ADMIN" class="role-option-input" required>
+                        <input type="radio" name="persona" value="GLOBAL_ADMIN" data-auth-role="ADMIN" class="role-option-input" required>
                         <span class="role-option-card">
                             <span class="role-option-icon" aria-hidden="true">
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             </span>
                             <span class="role-option-text">
-                                <span class="role-option-title">Admin</span>
-                                <span class="role-option-hint">Campus Control</span>
+                                <span class="role-option-title">Global Admin</span>
+                                <span class="role-option-hint">All Departments</span>
                             </span>
                         </span>
                     </label>
 
                     <label class="role-option-label">
-                        <input type="radio" name="role" value="FACULTY" class="role-option-input" required>
+                        <input type="radio" name="persona" value="DEPT_ADMIN" data-auth-role="ADMIN" class="role-option-input" required>
+                        <span class="role-option-card">
+                            <span class="role-option-icon" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                            </span>
+                            <span class="role-option-text">
+                                <span class="role-option-title">Dept Admin / HOD</span>
+                                <span class="role-option-hint">Department Scope</span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="role-option-label">
+                        <input type="radio" name="persona" value="FACULTY" data-auth-role="FACULTY" class="role-option-input" required>
                         <span class="role-option-card">
                             <span class="role-option-icon" aria-hidden="true">
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -85,7 +100,7 @@
                     </label>
 
                     <label class="role-option-label">
-                        <input type="radio" name="role" value="STUDENT" class="role-option-input" required>
+                        <input type="radio" name="persona" value="STUDENT" data-auth-role="STUDENT" class="role-option-input" required>
                         <span class="role-option-card">
                             <span class="role-option-icon" aria-hidden="true">
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
@@ -118,6 +133,9 @@
                     <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
                     <button type="button" class="password-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">Show</button>
                 </div>
+                <div class="field-actions-row">
+                    <a href="/forgot-password.html" class="forgot-link">Forgot Password?</a>
+                </div>
             </div>
 
             <button type="submit" id="loginSubmitBtn" style="margin-top: 4px;">Sign In</button>
@@ -127,11 +145,6 @@
             <a href="/index.html" class="btn">Open Dashboard</a>
             <a href="/students.html" id="goStudentsLink" class="btn btn-outline hidden">Student Management</a>
             <button type="button" class="btn btn-secondary" id="loginPageLogoutBtn">Sign Out</button>
-        </div>
-
-        <div class="login-footer-links">
-            <a href="/index.html">&larr; Back to Dashboard</a>
-            <span>Smart Campus 360</span>
         </div>
     </section>
 </div>
@@ -165,29 +178,47 @@
                 "Academic activities"
             ]
         },
-        ADMIN: {
-            badge: "Administrator Portal",
-            subtitle: "Oversee campus administration, directories, placement drives, and user access.",
+        GLOBAL_ADMIN: {
+            badge: "Global Administrator",
+            subtitle: "Oversee campus-wide operations, departments, placement drives, and user access.",
             highlights: [
-                "Student and faculty management",
-                "Placement management",
-                "Institutional operations",
-                "User and role management"
+                "Cross-department student & faculty oversight",
+                "Placement companies, drives & analytics",
+                "Campus announcements & leave approvals",
+                "Full institutional control"
+            ]
+        },
+        DEPT_ADMIN: {
+            badge: "Department Admin / HOD",
+            subtitle: "Manage students, faculty, attendance, timetables, and exams within your department.",
+            highlights: [
+                "Department-scoped student & faculty management",
+                "Attendance & conflict-checked timetables",
+                "Examinations & result administration",
+                "Enforced backend department isolation"
             ]
         }
     };
 
     const CHECK_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
-    function updateShowcasePanel(role) {
-        const info = ROLE_PANEL_INFO[role];
+    function resolvePersonaFromUser(user) {
+        if (!user) return "";
+        if (user.role === "ADMIN") {
+            return SmartCampusApp.isDepartmentAdmin(user) ? "DEPT_ADMIN" : "GLOBAL_ADMIN";
+        }
+        return user.role;
+    }
+
+    function updateShowcasePanel(persona) {
+        const info = ROLE_PANEL_INFO[persona];
         const badgeEl = document.getElementById("showcaseBadgeText");
         const subtitleEl = document.getElementById("showcaseSubtitle");
         const highlightsEl = document.getElementById("showcaseHighlights");
         const pills = document.querySelectorAll("[data-role-pill]");
 
         pills.forEach(pill => {
-            pill.classList.toggle("is-active", pill.getAttribute("data-role-pill") === role);
+            pill.classList.toggle("is-active", pill.getAttribute("data-role-pill") === persona);
         });
 
         if (!info) {
@@ -201,7 +232,7 @@
             .join("");
     }
 
-    document.querySelectorAll('input[name="role"]').forEach(radio => {
+    document.querySelectorAll('input[name="persona"]').forEach(radio => {
         radio.addEventListener("change", () => {
             if (radio.checked) {
                 SmartCampusApp.hideAlert("loginError");
@@ -217,24 +248,32 @@
     });
 
     async function initLoginPage() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("reset") === "success") {
+            SmartCampusApp.showAlert("loginSuccess", "success", "Your password has been reset successfully. Please sign in with your new password.");
+        }
+
         try {
             await SmartCampusApp.ensureCsrfToken();
         } catch (err) {
             SmartCampusApp.showAlert("loginError", "error", err.message || "Unable to initialize security session.", false);
         }
 
-        const checkedRole = document.querySelector('input[name="role"]:checked');
+        const checkedRole = document.querySelector('input[name="persona"]:checked');
         if (checkedRole) {
             updateShowcasePanel(checkedRole.value);
         }
 
         const user = await SmartCampusApp.fetchCurrentUser(true);
         if (user) {
-            updateShowcasePanel(user.role);
+            updateShowcasePanel(resolvePersonaFromUser(user));
+            const scopeDetail = user.role === "ADMIN"
+                ? (user.department ? `Department Admin · ${user.department}` : "Global Admin · All Departments")
+                : user.role;
             SmartCampusApp.showAlert(
                 "alreadySignedIn",
                 "info",
-                `Active session for ${user.fullName || user.username} (${user.role}).`,
+                `Active session for ${user.fullName || user.username} (${scopeDetail}).`,
                 false
             );
             document.getElementById("activeSessionActions").classList.remove("hidden");
@@ -253,13 +292,13 @@
         event.preventDefault();
         SmartCampusApp.hideAlert("loginError");
 
-        const selectedRoleInput = document.querySelector('input[name="role"]:checked');
-        const selectedRole = selectedRoleInput ? selectedRoleInput.value : "";
+        const selectedPersonaInput = document.querySelector('input[name="persona"]:checked');
+        const selectedRole = selectedPersonaInput ? selectedPersonaInput.getAttribute("data-auth-role") : "";
         const username = usernameInput.value.trim();
         const password = passwordInput.value;
 
         if (!selectedRole) {
-            SmartCampusApp.showAlert("loginError", "error", "Please select a role (Admin, Faculty, or Student) before signing in.", false);
+            SmartCampusApp.showAlert("loginError", "error", "Please select a role (Global Admin, Dept Admin / HOD, Faculty, or Student) before signing in.", false);
             return;
         }
 

@@ -47,21 +47,26 @@ public class TimetableController {
     }
 
     @PostMapping
-    public ResponseEntity<TimetableEntryDto> createTimetableEntry(@Valid @RequestBody TimetableEntryDto dto) {
-        TimetableEntryDto created = timetableService.createEntry(dto);
+    public ResponseEntity<TimetableEntryDto> createTimetableEntry(
+            @Valid @RequestBody TimetableEntryDto dto,
+            Authentication authentication) {
+        TimetableEntryDto created = timetableService.createEntry(dto, authentication);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<TimetableEntryDto> updateTimetableEntry(
             @PathVariable Long id,
-            @Valid @RequestBody TimetableEntryDto dto) {
-        return ResponseEntity.ok(timetableService.updateEntry(id, dto));
+            @Valid @RequestBody TimetableEntryDto dto,
+            Authentication authentication) {
+        return ResponseEntity.ok(timetableService.updateEntry(id, dto, authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTimetableEntry(@PathVariable Long id) {
-        timetableService.deleteEntry(id);
+    public ResponseEntity<Void> deleteTimetableEntry(
+            @PathVariable Long id,
+            Authentication authentication) {
+        timetableService.deleteEntry(id, authentication);
         return ResponseEntity.noContent().build();
     }
 }

@@ -27,6 +27,9 @@ public class Student {
 
     private Integer semester;
 
+    @Column(length = 20)
+    private String section;
+
     private LocalDate joiningDate;
 
     @OneToOne(fetch = FetchType.LAZY)
@@ -86,6 +89,14 @@ public class Student {
 
     public void setSemester(Integer semester) {
         this.semester = semester;
+    }
+
+    public String getSection() {
+        return section;
+    }
+
+    public void setSection(String section) {
+        this.section = section;
     }
 
     public LocalDate getJoiningDate() {

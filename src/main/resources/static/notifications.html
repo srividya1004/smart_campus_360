@@ -62,7 +62,7 @@
                             </div>
                             <div class="field">
                                 <label for="notifDepartment">Department <span class="field-hint">(Optional)</span></label>
-                                <input type="text" id="notifDepartment" maxlength="100" placeholder="Leave blank for all departments">
+                                <select id="notifDepartment"></select>
                             </div>
                             <div class="field">
                                 <label for="notifExpiryDate">Expiry Date</label>
@@ -144,6 +144,19 @@
     (function () {
         let currentUser = null;
         let notifications = [];
+        let activeDepartments = [];
+
+        function populateNotificationDepartmentSelect(currentValue = "") {
+            SmartCampusApp.populateDepartmentSelect(document.getElementById("notifDepartment"), {
+                departments: activeDepartments,
+                user: currentUser,
+                valueField: "name",
+                placeholder: "All Departments",
+                includeAllOption: true,
+                currentValue: currentValue,
+                allowLegacyValue: true
+            });
+        }
 
         function getTargetRoleBadge(role) {
             if (role === "ALL") {
@@ -296,6 +309,7 @@
             document.getElementById("notificationForm").reset();
             document.getElementById("notificationId").value = "";
             document.getElementById("notifTargetRole").value = "ALL";
+            populateNotificationDepartmentSelect("");
             document.getElementById("notificationFormTitle").textContent = "Create Notification";
             document.getElementById("saveNotificationBtn").textContent = "Publish Notification";
         }
@@ -374,7 +388,7 @@
                     document.getElementById("notificationId").value = n.id;
                     document.getElementById("notifTitle").value = n.title || "";
                     document.getElementById("notifTargetRole").value = n.targetRole || "ALL";
-                    document.getElementById("notifDepartment").value = n.department || "";
+                    populateNotificationDepartmentSelect(n.department || "");
                     document.getElementById("notifExpiryDate").value = n.expiryDate || "";
                     document.getElementById("notifMessage").value = n.message || "";
                     document.getElementById("notificationFormTitle").textContent = "Edit Notification";
@@ -418,6 +432,8 @@
 
             if (currentUser.role === "ADMIN") {
                 document.getElementById("adminNotificationLayout").classList.remove("hidden");
+                activeDepartments = await SmartCampusApp.fetchDepartments(true);
+                populateNotificationDepartmentSelect("");
                 bindAdminEvents();
             } else {
                 document.getElementById("notificationsHeroTitle").textContent = "Campus Announcements";

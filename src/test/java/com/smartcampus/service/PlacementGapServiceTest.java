@@ -26,6 +26,9 @@ import com.smartcampus.exception.ConflictException;
 import com.smartcampus.repository.DriveSkillRequirementRepository;
 import com.smartcampus.repository.LearningResourceRepository;
 import com.smartcampus.repository.PlacementDriveRepository;
+import com.smartcampus.repository.RoleAssessmentQuestionRepository;
+import com.smartcampus.repository.RoleGapAssessmentAnswerRepository;
+import com.smartcampus.repository.RoleGapAssessmentRepository;
 import com.smartcampus.repository.StudentRepository;
 import com.smartcampus.repository.StudentResourceProgressRepository;
 import com.smartcampus.repository.StudentSkillAssessmentRepository;
@@ -73,6 +76,15 @@ class PlacementGapServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private RoleAssessmentQuestionRepository roleQuestionRepository;
+
+    @Mock
+    private RoleGapAssessmentRepository roleAssessmentRepository;
+
+    @Mock
+    private RoleGapAssessmentAnswerRepository roleAnswerRepository;
 
     @InjectMocks
     private PlacementGapService placementGapService;

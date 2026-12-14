@@ -118,29 +118,21 @@ class PlacementGapControllerTest {
 
     @Test
     @WithMockUser(roles = "FACULTY")
-    void facultyCanManageDriveSkillRequirementsAndResourcesButCannotUseStudentSkillEndpoints() throws Exception {
-        when(placementGapService.addDriveRequirement(eq(10L), any(DriveSkillRequirementDto.class), any()))
-                .thenReturn(sampleRequirement(20L));
-        when(placementGapService.createLearningResource(any(LearningResourceDto.class), any()))
-                .thenReturn(sampleResource(5L));
-        when(placementGapService.setLearningResourceActive(5L, false))
-                .thenReturn(sampleResource(5L));
-
+    void facultyCannotManageDriveSkillRequirementsResourcesOrStudentEndpoints() throws Exception {
         mockMvc.perform(post("/api/placement-gap/drives/10/requirements")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillCategory\":\"DATABASE_SKILLS\",\"skillName\":\"SQL\",\"requiredLevel\":4}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.skillName").value("SQL"));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/placement-gap/resources")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validResourcePayload()))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(patch("/api/placement-gap/resources/5/active?active=false").with(csrf()))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/placement-gap/skills/me"))
                 .andExpect(status().isForbidden());

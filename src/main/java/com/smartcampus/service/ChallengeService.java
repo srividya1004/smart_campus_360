@@ -9,34 +9,43 @@ import com.smartcampus.dto.ChallengeQuestionFeedbackDto;
 import com.smartcampus.dto.ChallengeQuestionStudentDto;
 import com.smartcampus.dto.ChallengeSubmissionDto;
 import com.smartcampus.dto.ChallengeSubmissionResultDto;
+import com.smartcampus.dto.ChallengeTopicGroupDto;
 import com.smartcampus.dto.LeaderboardEntryDto;
 import com.smartcampus.dto.PersonalizedChallengeDto;
 import com.smartcampus.dto.PlacementGapAnalysisDto;
+import com.smartcampus.dto.RoleSkillBreakdownDto;
 import com.smartcampus.dto.SkillChallengeSummaryDto;
 import com.smartcampus.dto.SkillGapItemDto;
 import com.smartcampus.dto.StudentBadgeDto;
 import com.smartcampus.dto.TopicPerformanceDto;
 import com.smartcampus.entity.ChallengeAttempt;
+import com.smartcampus.entity.ChallengeAttemptAnswer;
 import com.smartcampus.entity.ChallengeQuestion;
 import com.smartcampus.entity.ChallengeType;
 import com.smartcampus.entity.GapSeverity;
+import com.smartcampus.entity.RoleGapAssessment;
 import com.smartcampus.entity.SkillCategory;
 import com.smartcampus.entity.SkillChallenge;
 import com.smartcampus.entity.SkillLevelLabel;
 import com.smartcampus.entity.Student;
 import com.smartcampus.entity.StudentBadge;
 import com.smartcampus.entity.StudentSkillAssessment;
+import com.smartcampus.entity.TargetJobRole;
 import com.smartcampus.entity.User;
 import com.smartcampus.exception.BadRequestException;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.ChallengeAttemptAnswerRepository;
 import com.smartcampus.repository.ChallengeAttemptRepository;
 import com.smartcampus.repository.ChallengeQuestionRepository;
+import com.smartcampus.repository.RoleGapAssessmentRepository;
 import com.smartcampus.repository.SkillChallengeRepository;
 import com.smartcampus.repository.StudentBadgeRepository;
 import com.smartcampus.repository.StudentRepository;
 import com.smartcampus.repository.StudentSkillAssessmentRepository;
 import com.smartcampus.repository.UserRepository;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -48,8 +57,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -62,29 +73,97 @@ public class ChallengeService {
     private final SkillChallengeRepository challengeRepository;
     private final ChallengeQuestionRepository questionRepository;
     private final ChallengeAttemptRepository attemptRepository;
+    private final ChallengeAttemptAnswerRepository attemptAnswerRepository;
     private final StudentBadgeRepository badgeRepository;
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
     private final StudentSkillAssessmentRepository skillAssessmentRepository;
+    private final RoleGapAssessmentRepository roleGapAssessmentRepository;
     private final PlacementGapService placementGapService;
+    private final ObjectMapper objectMapper;
 
     public ChallengeService(
             SkillChallengeRepository challengeRepository,
             ChallengeQuestionRepository questionRepository,
             ChallengeAttemptRepository attemptRepository,
+            ChallengeAttemptAnswerRepository attemptAnswerRepository,
             StudentBadgeRepository badgeRepository,
             StudentRepository studentRepository,
             UserRepository userRepository,
             StudentSkillAssessmentRepository skillAssessmentRepository,
-            PlacementGapService placementGapService) {
+            RoleGapAssessmentRepository roleGapAssessmentRepository,
+            PlacementGapService placementGapService,
+            ObjectMapper objectMapper) {
         this.challengeRepository = challengeRepository;
         this.questionRepository = questionRepository;
         this.attemptRepository = attemptRepository;
+        this.attemptAnswerRepository = attemptAnswerRepository;
         this.badgeRepository = badgeRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.skillAssessmentRepository = skillAssessmentRepository;
+        this.roleGapAssessmentRepository = roleGapAssessmentRepository;
         this.placementGapService = placementGapService;
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
+    }
+
+    // ---- Topics Organization ----
+
+    public List<ChallengeTopicGroupDto> getTopics(Authentication authentication) {
+        List<SkillChallenge> activeChallenges =
+                challengeRepository.findByActiveTrueOrderByDailyChallengeDescSkillCategoryAscDifficultyAscTitleAsc();
+
+        Map<String, List<SkillChallenge>> byTopic = new LinkedHashMap<>();
+        for (SkillChallenge c : activeChallenges) {
+            String key = c.getSkillTopic() != null ? c.getSkillTopic().trim() : "General";
+            byTopic.computeIfAbsent(key, k -> new ArrayList<>()).add(c);
+        }
+
+        List<ChallengeAttempt> studentAttempts = List.of();
+        if (hasRole(authentication, "ROLE_STUDENT")) {
+            studentAttempts = tryResolveStudent(authentication)
+                    .map(s -> attemptRepository.findByStudentIdOrderBySubmittedAtDescIdDesc(s.getId()))
+                    .orElse(List.of());
+        }
+
+        Map<String, List<ChallengeAttempt>> attemptsByTopic = studentAttempts.stream()
+                .collect(Collectors.groupingBy(a -> a.getChallenge().getSkillTopic().trim().toLowerCase()));
+
+        return byTopic.entrySet().stream()
+                .map(entry -> {
+                    String topicName = entry.getKey();
+                    List<SkillChallenge> items = entry.getValue();
+                    List<SkillChallengeSummaryDto> summaries = items.stream()
+                            .map(this::toSummaryDto)
+                            .toList();
+
+                    long totalQuestions = summaries.stream().mapToLong(SkillChallengeSummaryDto::getQuestionCount).sum();
+                    int totalXp = items.stream().mapToInt(SkillChallenge::getXpReward).sum();
+
+                    List<ChallengeAttempt> topicAttempts = attemptsByTopic.getOrDefault(
+                            topicName.toLowerCase(), List.of());
+                    double avgAcc = topicAttempts.isEmpty()
+                            ? 0.0
+                            : roundTwo(topicAttempts.stream()
+                                    .mapToDouble(ChallengeAttempt::getAccuracyPercentage)
+                                    .average()
+                                    .orElse(0.0));
+                    int xpEarned = topicAttempts.stream().mapToInt(ChallengeAttempt::getXpAwarded).sum();
+
+                    ChallengeTopicGroupDto group = new ChallengeTopicGroupDto();
+                    group.setTopic(topicName);
+                    group.setSkillCategory(items.get(0).getSkillCategory());
+                    group.setChallengeCount(items.size());
+                    group.setQuestionCount(totalQuestions);
+                    group.setTotalXpAvailable(totalXp);
+                    group.setAttemptsCount(topicAttempts.size());
+                    group.setAverageAccuracy(avgAcc);
+                    group.setBestXpEarned(xpEarned);
+                    group.setChallenges(summaries);
+                    return group;
+                })
+                .sorted(Comparator.comparing(ChallengeTopicGroupDto::getTopic, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     // ---- Browse & Play Challenges ----
@@ -168,6 +247,7 @@ public class ChallengeService {
         int maxScore = 0;
         int correctCount = 0;
         List<ChallengeQuestionFeedbackDto> feedbackList = new ArrayList<>();
+        List<ChallengeAttemptAnswer> answerEntities = new ArrayList<>();
 
         for (ChallengeQuestion question : questions) {
             int qPoints = question.getPoints() != null ? question.getPoints() : 10;
@@ -207,6 +287,15 @@ public class ChallengeService {
             fb.setPointsEarned(correct ? qPoints : 0);
             fb.setMaxPoints(qPoints);
             feedbackList.add(fb);
+
+            ChallengeAttemptAnswer ansEntity = new ChallengeAttemptAnswer();
+            ansEntity.setQuestion(question);
+            ansEntity.setSubmittedAnswer(submittedDisplay.length() > 500
+                    ? submittedDisplay.substring(0, 500)
+                    : submittedDisplay);
+            ansEntity.setCorrect(correct);
+            ansEntity.setPointsEarned(correct ? qPoints : 0);
+            answerEntities.add(ansEntity);
         }
 
         double accuracy = maxScore == 0 ? 0.0 : roundTwo((scoreEarned * 100.0) / maxScore);
@@ -244,6 +333,11 @@ public class ChallengeService {
 
         ChallengeAttempt savedAttempt = attemptRepository.save(attempt);
 
+        for (ChallengeAttemptAnswer ans : answerEntities) {
+            ans.setAttempt(savedAttempt);
+        }
+        attemptAnswerRepository.saveAll(answerEntities);
+
         List<StudentBadgeDto> newlyUnlocked = evaluateAndAwardBadges(student, savedAttempt, today);
 
         ChallengeSubmissionResultDto result = new ChallengeSubmissionResultDto();
@@ -251,6 +345,7 @@ public class ChallengeService {
         result.setChallengeId(challenge.getId());
         result.setChallengeTitle(challenge.getTitle());
         result.setSubmittedDate(today);
+        result.setSubmittedAt(savedAttempt.getSubmittedAt());
         result.setScoreEarned(scoreEarned);
         result.setMaxScore(maxScore);
         result.setCorrectCount(correctCount);
@@ -325,7 +420,68 @@ public class ChallengeService {
         return dto;
     }
 
+    public ChallengeSubmissionResultDto getMyAttemptDetail(Long attemptId, Authentication authentication) {
+        validateId(attemptId, "Attempt id");
+        Student student = resolveAuthenticatedStudent(authentication);
+        ChallengeAttempt attempt = attemptRepository.findWithDetailsById(attemptId)
+                .orElseThrow(() -> new ResourceNotFoundException("Challenge attempt not found with id: " + attemptId));
+
+        if (!attempt.getStudent().getId().equals(student.getId())) {
+            throw new AccessDeniedException("Students can view only their own challenge attempts");
+        }
+
+        List<ChallengeAttemptAnswer> savedAnswers = attemptAnswerRepository.findByAttemptIdOrderByIdAsc(attemptId);
+        List<ChallengeQuestionFeedbackDto> feedback = savedAnswers.stream()
+                .map(ans -> {
+                    ChallengeQuestion q = ans.getQuestion();
+                    boolean isText = q.getExpectedTextAnswer() != null && !q.getExpectedTextAnswer().isBlank();
+                    String correctAnswer = isText
+                            ? q.getExpectedTextAnswer().trim()
+                            : (q.getCorrectOption() != null ? q.getCorrectOption().trim().toUpperCase() : "");
+
+                    ChallengeQuestionFeedbackDto fb = new ChallengeQuestionFeedbackDto();
+                    fb.setQuestionId(q.getId());
+                    fb.setPrompt(q.getPrompt());
+                    fb.setCorrect(ans.isCorrect());
+                    fb.setSubmittedAnswer(ans.getSubmittedAnswer());
+                    fb.setCorrectAnswer(correctAnswer);
+                    fb.setExplanation(q.getExplanation());
+                    fb.setPointsEarned(ans.getPointsEarned());
+                    fb.setMaxPoints(q.getPoints() != null ? q.getPoints() : 10);
+                    return fb;
+                })
+                .toList();
+
+        SkillChallenge challenge = attempt.getChallenge();
+        ChallengeSubmissionResultDto result = new ChallengeSubmissionResultDto();
+        result.setAttemptId(attempt.getId());
+        result.setChallengeId(challenge.getId());
+        result.setChallengeTitle(challenge.getTitle());
+        result.setSubmittedDate(attempt.getSubmittedDate());
+        result.setSubmittedAt(attempt.getSubmittedAt());
+        result.setScoreEarned(attempt.getScoreEarned());
+        result.setMaxScore(attempt.getMaxScore());
+        result.setCorrectCount(attempt.getCorrectCount());
+        result.setTotalQuestions(attempt.getTotalQuestions());
+        result.setAccuracyPercentage(attempt.getAccuracyPercentage());
+        result.setXpAwarded(attempt.getXpAwarded());
+        result.setTotalXpEarnedForChallenge(attempt.getXpAwarded());
+        result.setMaxChallengeXp(challenge.getXpReward());
+        result.setPassed(attempt.isPassed());
+        result.setXpNote("Attempt recorded on " + attempt.getSubmittedDate() + " (+" + attempt.getXpAwarded() + " XP earned).");
+        result.setNewlyUnlockedBadges(List.of());
+        result.setFeedback(feedback);
+        return result;
+    }
+
     public List<PersonalizedChallengeDto> getPersonalizedChallenges(Long driveId, Authentication authentication) {
+        return getPersonalizedChallenges(null, driveId, authentication);
+    }
+
+    public List<PersonalizedChallengeDto> getPersonalizedChallenges(
+            TargetJobRole targetRole,
+            Long driveId,
+            Authentication authentication) {
         Student student = resolveAuthenticatedStudent(authentication);
         List<SkillChallenge> activeChallenges =
                 challengeRepository.findByActiveTrueOrderByDailyChallengeDescSkillCategoryAscDifficultyAscTitleAsc();
@@ -349,8 +505,10 @@ public class ChallengeService {
                         a -> a.getChallenge().getSkillCategory(),
                         Collectors.averagingDouble(ChallengeAttempt::getAccuracyPercentage)));
 
+        List<RoleSkillBreakdownDto> roleGaps = resolveRoleGapsForPersonalization(student.getId(), targetRole);
+
         List<SkillGapItemDto> driveGaps = List.of();
-        if (driveId != null) {
+        if (driveId != null && roleGaps.isEmpty()) {
             PlacementGapAnalysisDto gapAnalysis = placementGapService.analyzeDriveGap(driveId, authentication);
             if (gapAnalysis.isRequirementsAvailable() && gapAnalysis.getSkillGaps() != null) {
                 driveGaps = gapAnalysis.getSkillGaps().stream()
@@ -364,7 +522,23 @@ public class ChallengeService {
             int priority = 0;
             List<String> reasons = new ArrayList<>();
 
-            // 1. Placement Gap Analyzer drive gap match
+            // 1. Role Gap Analyzer identified gaps
+            for (RoleSkillBreakdownDto roleGap : roleGaps) {
+                if (topicsMatch(challenge.getSkillTopic(), roleGap.getSkillName())) {
+                    int bonus = roleGap.getSeverity() == GapSeverity.HIGH ? 60
+                            : (roleGap.getSeverity() == GapSeverity.MEDIUM ? 45 : 30);
+                    priority += bonus;
+                    reasons.add(roleGap.getSeverity() + " gap in " + roleGap.getSkillName()
+                            + " (level " + roleGap.getCurrentLevel() + "/" + roleGap.getExpectedLevel() + ")");
+                    break;
+                } else if (challenge.getSkillCategory() == roleGap.getSkillCategory()) {
+                    priority += 25;
+                    reasons.add("Supports role gap category: " + roleGap.getSkillCategory());
+                    break;
+                }
+            }
+
+            // Legacy optional drive gap support
             for (SkillGapItemDto gap : driveGaps) {
                 if (topicsMatch(challenge.getSkillTopic(), gap.getSkillName())) {
                     int bonus = gap.getSeverity() == GapSeverity.HIGH ? 60
@@ -384,7 +558,7 @@ public class ChallengeService {
                 if (assessment.getProficiencyLevel() <= 2
                         && topicsMatch(challenge.getSkillTopic(), assessment.getSkillName())) {
                     priority += 25;
-                    reasons.add("Targets low self-assessed skill (" + assessment.getSkillName() + ": "
+                    reasons.add("Targets low assessed skill (" + assessment.getSkillName() + ": "
                             + assessment.getProficiencyLevel() + "/5)");
                     break;
                 }
@@ -864,6 +1038,7 @@ public class ChallengeService {
         dto.setSkillTopic(a.getChallenge().getSkillTopic());
         dto.setDifficulty(a.getChallenge().getDifficulty());
         dto.setSubmittedDate(a.getSubmittedDate());
+        dto.setSubmittedAt(a.getSubmittedAt());
         dto.setScoreEarned(a.getScoreEarned());
         dto.setMaxScore(a.getMaxScore());
         dto.setCorrectCount(a.getCorrectCount());
@@ -877,5 +1052,32 @@ public class ChallengeService {
 
     private StudentBadgeDto toBadgeDto(StudentBadge b) {
         return new StudentBadgeDto(b.getBadgeCode(), b.getBadgeName(), b.getDescription(), b.getEarnedDate());
+    }
+
+    private Optional<Student> tryResolveStudent(Authentication authentication) {
+        if (authentication == null) {
+            return Optional.empty();
+        }
+        return userRepository.findByUsername(authentication.getName())
+                .flatMap(user -> studentRepository.findByUserId(user.getId())
+                        .or(() -> studentRepository.findByEmailIgnoreCase(user.getEmail()))
+                        .or(() -> studentRepository.findByRollNumberIgnoreCase(user.getUsername())));
+    }
+
+    private List<RoleSkillBreakdownDto> resolveRoleGapsForPersonalization(Long studentId, TargetJobRole targetRole) {
+        Optional<RoleGapAssessment> latest = targetRole != null
+                ? roleGapAssessmentRepository.findFirstByStudentIdAndTargetRoleOrderByAssessedAtDescIdDesc(studentId, targetRole)
+                : roleGapAssessmentRepository.findFirstByStudentIdOrderByAssessedAtDescIdDesc(studentId);
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+        try {
+            List<RoleSkillBreakdownDto> breakdown = objectMapper.readValue(
+                    latest.get().getSkillBreakdownJson(),
+                    new TypeReference<List<RoleSkillBreakdownDto>>() {});
+            return breakdown.stream().filter(b -> !b.isMet()).toList();
+        } catch (Exception ex) {
+            return List.of();
+        }
     }
 }

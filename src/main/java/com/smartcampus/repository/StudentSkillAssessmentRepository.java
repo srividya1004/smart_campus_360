@@ -16,6 +16,12 @@ public interface StudentSkillAssessmentRepository extends JpaRepository<StudentS
     @EntityGraph(attributePaths = {"student"})
     Optional<StudentSkillAssessment> findWithStudentById(Long id);
 
+    Optional<StudentSkillAssessment> findByStudentIdAndSkillCategoryAndSkillNameIgnoreCase(
+            Long studentId,
+            SkillCategory skillCategory,
+            String skillName
+    );
+
     boolean existsByStudentIdAndSkillCategoryAndSkillNameIgnoreCase(
             Long studentId,
             SkillCategory skillCategory,
